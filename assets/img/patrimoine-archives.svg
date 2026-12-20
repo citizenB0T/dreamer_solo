@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" fill="none">
+  <defs>
+    <linearGradient id="studioBg" x1="0" y1="0" x2="960" y2="600" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#f7f4ef"/>
+      <stop offset="100%" stop-color="#ebe8f5"/>
+    </linearGradient>
+    <linearGradient id="scanLight" x1="480" y1="40" x2="480" y2="470" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#8f7ae6" stop-opacity="0.22"/>
+      <stop offset="60%" stop-color="#7cb0e8" stop-opacity="0.09"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="pageLeft" x1="210" y1="180" x2="475" y2="480" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fffdf8"/>
+      <stop offset="100%" stop-color="#f3ead9"/>
+    </linearGradient>
+    <linearGradient id="pageRight" x1="485" y1="180" x2="750" y2="480" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#faf4e8"/>
+      <stop offset="100%" stop-color="#fffdf9"/>
+    </linearGradient>
+  </defs>
+  <rect width="960" height="600" fill="url(#studioBg)"/>
+  <!-- Plateau de numérisation sobre -->
+  <rect x="95" y="130" width="770" height="410" rx="22" fill="#ffffff" stroke="#dcd6ec" stroke-width="2"/>
+  <rect x="120" y="155" width="720" height="360" rx="14" fill="#f7f5fb"/>
+  <!-- Faisceau lumineux doux d'archivage -->
+  <polygon points="310,40 650,40 770,480 190,480" fill="url(#scanLight)"/>
+  <rect x="330" y="34" width="300" height="14" rx="7" fill="#262457"/>
+  <rect x="370" y="46" width="220" height="4" rx="2" fill="#8f7ae6"/>
+  <!-- Carnet ancien ouvert -->
+  <rect x="200" y="182" width="560" height="306" rx="10" fill="#5c4b3c" fill-opacity="0.22"/>
+  <path d="M210 190 H468 C476 190 480 196 480 204 V474 C480 468 474 464 466 464 H210 Z" fill="url(#pageLeft)" stroke="#d9ccb7" stroke-width="1.5"/>
+  <path d="M750 190 H492 C484 190 480 196 480 204 V474 C480 468 486 464 494 464 H750 Z" fill="url(#pageRight)" stroke="#d9ccb7" stroke-width="1.5"/>
+  <line x1="480" y1="196" x2="480" y2="474" stroke="#c7b8a0" stroke-width="2"/>
+  <!-- Lignes manuscrites stylisées -->
+  <g stroke="#7a6855" stroke-width="2.2" stroke-linecap="round" opacity="0.62">
+    <path d="M245 235 C 285 231, 340 238, 425 234"/>
+    <path d="M245 262 C 295 258, 355 265, 440 260"/>
+    <path d="M245 289 C 280 286, 330 293, 412 288"/>
+    <path d="M245 316 C 300 313, 365 319, 435 315"/>
+    <path d="M245 343 C 290 340, 345 346, 398 342"/>
+    <path d="M245 385 C 295 382, 360 388, 438 384"/>
+    <path d="M245 412 C 285 409, 340 415, 418 411"/>
+    <path d="M518 235 C 570 232, 630 238, 705 234"/>
+    <path d="M518 262 C 565 259, 640 265, 712 261"/>
+    <path d="M518 289 C 560 286, 625 292, 688 288"/>
+    <path d="M518 332 C 575 329, 640 335, 710 331"/>
+    <path d="M518 359 C 565 356, 635 362, 695 358"/>
+    <path d="M518 386 C 555 383, 610 389, 665 385"/>
+  </g>
+  <!-- Cadre de capture optique subtil -->
+  <g stroke="#5b46c8" stroke-width="2.4" opacity="0.55">
+    <path d="M188 212 V174 H226"/>
+    <path d="M772 212 V174 H734"/>
+    <path d="M188 446 V484 H226"/>
+    <path d="M772 446 V484 H734"/>
+  </g>
+  <line x1="205" y1="322" x2="755" y2="322" stroke="#5b46c8" stroke-width="1.5" stroke-dasharray="6 6" opacity="0.55"/>
+</svg>
