@@ -2,10 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { searchSite } from '../js/searchIndex.js';
 import { AMBIENT_CONFIG } from '../js/ambientAudio.js';
 
-const ROOT = process.cwd();
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PAGES = [
   'index.html',
   'solutions.html',
@@ -127,6 +128,7 @@ test('Bouton ambiance sonore Tone.js présent sur les 7 pages et configuration h
       `Bouton d'ambiance sonore manquant dans ${page}`
     );
   }
+  assert.equal(AMBIENT_CONFIG.defaultEnabled, true);
   assert.ok(AMBIENT_CONFIG.padChords.length >= 4);
   assert.ok(AMBIENT_CONFIG.chimeNotes.length >= 4);
 });

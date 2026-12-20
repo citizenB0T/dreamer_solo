@@ -2,10 +2,8 @@
    NOO (www.noo.be) — Interactions Corporate Partagées (Zero-build Vanilla)
    ========================================================================== */
 
-import { initAmbientAudio } from './ambientAudio.js';
+import { initAmbientAudio, unlockAmbientAudio } from './ambientAudio.js';
 import { SEARCH_SUGGESTIONS, searchSite } from './searchIndex.js';
-
-const COOKIE_KEY = 'noo_be_cookie_consent_v1';
 
 const DEMO_SCENARIOS = {
   perspective: {
@@ -94,29 +92,40 @@ function initLanguageSwitcher() {
   });
 }
 
+const COOKIE_SESSION_KEY = 'noo_be_cookie_dismissed_session';
+
 function initCookieBanner() {
   const banner = document.getElementById('cookie-banner');
   if (!banner) return;
 
+  const pathname = window.location.pathname || '/';
+  const isHomePage =
+    pathname === '/' ||
+    pathname.endsWith('/') ||
+    pathname.endsWith('/index.html');
+
+  let alreadyDismissed = false;
   try {
-    if (window.localStorage.getItem(COOKIE_KEY)) {
-      banner.hidden = true;
-      return;
-    }
+    alreadyDismissed = window.sessionStorage.getItem(COOKIE_SESSION_KEY) === '1';
   } catch {
-    // Ignore private browsing restrictions
+    alreadyDismissed = false;
+  }
+
+  if (!isHomePage && alreadyDismissed) {
+    banner.hidden = true;
+    return;
   }
 
   banner.hidden = false;
   banner.querySelectorAll('[data-cookie-choice]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      const choice = btn.dataset.cookieChoice;
       try {
-        window.localStorage.setItem(COOKIE_KEY, choice);
+        window.sessionStorage.setItem(COOKIE_SESSION_KEY, '1');
       } catch {
         // Ignore
       }
       banner.hidden = true;
+      unlockAmbientAudio();
     });
   });
 }
@@ -125,15 +134,15 @@ function initAccessModal() {
   const dialog = document.getElementById('early-access-dialog');
   if (!dialog) return;
 
-  document.querySelectorAll('[data-open-access]').forEach((trigger) => {
-    trigger.addEventListener('click', (e) => {
-      e.preventDefault();
-      if (typeof dialog.showModal === 'function') {
-        dialog.showModal();
-      } else {
-        dialog.setAttribute('open', '');
-      }
-    });
+  document.addEventListener('click', (e) => {
+    const trigger = e.target.closest?.('[data-open-access]');
+    if (!trigger) return;
+    e.preventDefault();
+    if (typeof dialog.showModal === 'function') {
+      dialog.showModal();
+    } else {
+      dialog.setAttribute('open', '');
+    }
   });
 
   dialog.querySelectorAll('[data-close-dialog]').forEach((btn) => {
@@ -157,8 +166,8 @@ function initAccessModal() {
   }
 }
 
-function initLocalForms() {
-  document.querySelectorAll('[data-local-form]').forEach((form) => {
+function initLocalForms(scope = document) {
+  scope.querySelectorAll('[data-local-form]').forEach((form) => {
     const feedback = form.parentElement?.querySelector('[data-form-feedback]');
     form.addEventListener('submit', (e) => {
       e.preventDefault();
@@ -174,8 +183,8 @@ function initLocalForms() {
   });
 }
 
-function initNooPlusDemo() {
-  const root = document.getElementById('nooplus-demo');
+function initNooPlusDemo(scope = document) {
+  const root = scope.querySelector('#nooplus-demo');
   if (!root) return;
 
   const tabs = root.querySelectorAll('[data-demo-key]');
@@ -388,6 +397,158 @@ function initSiteSearch() {
   });
 }
 
+function normalizePageName(pathname) {
+  const clean = (pathname || '/').split('/').pop();
+  return clean && clean.endsWith('.html') ? clean : 'index.html';
+}
+
+function syncActiveNav(pathname) {
+  const targetFile = normalizePageName(pathname);
+  document.querySelectorAll('.main-nav .nav-link').forEach((link) => {
+    try {
+      const linkUrl = new URL(link.getAttribute('href') || '', window.location.href);
+      const isCurrent = normalizePageName(linkUrl.pathname) === targetFile;
+      if (isCurrent) {
+        link.setAttribute('aria-current', 'page');
+      } else {
+        link.removeAttribute('aria-current');
+      }
+    } catch {
+      // Ignore invalid href
+    }
+  });
+}
+
+function initSoftNavigation() {
+  if (window.location.protocol === 'file:') return;
+
+  let navToken = 0;
+
+  const navigateTo = async (url, { pushState = true } = {}) => {
+    const token = ++navToken;
+    const currentMain = document.querySelector('main');
+    if (!currentMain) {
+      window.location.href = url.href;
+      return;
+    }
+
+    try {
+      const response = await window.fetch(url.href, {
+        headers: { 'X-NOO-Soft-Nav': '1' },
+      });
+      if (!response.ok) {
+        window.location.href = url.href;
+        return;
+      }
+
+      const html = await response.text();
+      if (token !== navToken) return;
+
+      const parsed = new DOMParser().parseFromString(html, 'text/html');
+      const nextMain = parsed.querySelector('main');
+      if (!nextMain) {
+        window.location.href = url.href;
+        return;
+      }
+
+      // Fermer la recherche et le menu mobile si ouverts
+      const searchDialog = document.getElementById('site-search-dialog');
+      if (searchDialog?.open) searchDialog.close();
+      const mainNav = document.querySelector('[data-main-nav]');
+      const mobileBtn = document.querySelector('[data-mobile-menu]');
+      if (mainNav?.classList.contains('open')) {
+        mainNav.classList.remove('open');
+        mobileBtn?.setAttribute('aria-expanded', 'false');
+      }
+
+      // Remplacer uniquement <main> pour préserver l'AudioContext (Syntonie) et les brumes en continu
+      const importedMain = document.importNode(nextMain, true);
+      currentMain.replaceWith(importedMain);
+
+      if (parsed.title) {
+        document.title = parsed.title;
+      }
+      const nextDesc = parsed.querySelector('meta[name="description"]')?.getAttribute('content');
+      const curDesc = document.querySelector('meta[name="description"]');
+      if (nextDesc && curDesc) {
+        curDesc.setAttribute('content', nextDesc);
+      }
+
+      if (pushState) {
+        window.history.pushState({ url: url.href }, '', url.href);
+      }
+
+      syncActiveNav(url.pathname);
+      initLocalForms(importedMain);
+      initNooPlusDemo(importedMain);
+
+      if (url.hash) {
+        const targetId = decodeURIComponent(url.hash.slice(1));
+        const anchor = document.getElementById(targetId);
+        if (anchor) {
+          anchor.scrollIntoView({ behavior: 'smooth' });
+        } else {
+          window.scrollTo({ top: 0, behavior: 'auto' });
+        }
+      } else {
+        window.scrollTo({ top: 0, behavior: 'auto' });
+      }
+
+      window.dispatchEvent(
+        new CustomEvent('noo:navigate', {
+          detail: { url: url.href, pathname: url.pathname, hash: url.hash },
+        })
+      );
+    } catch {
+      window.location.href = url.href;
+    }
+  };
+
+  document.addEventListener('click', (e) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
+      return;
+    }
+    const anchor = e.target.closest?.('a[href]');
+    if (!anchor) return;
+    if (anchor.hasAttribute('download')) return;
+    const targetAttr = anchor.getAttribute('target');
+    if (targetAttr && targetAttr !== '_self') return;
+
+    const rawHref = anchor.getAttribute('href') || '';
+    if (!rawHref || rawHref.startsWith('#') || rawHref.startsWith('mailto:') || rawHref.startsWith('tel:')) {
+      return;
+    }
+
+    let url;
+    try {
+      url = new URL(anchor.href, window.location.href);
+    } catch {
+      return;
+    }
+
+    if (url.origin !== window.location.origin) return;
+    const isHtmlTarget = url.pathname.endsWith('/') || url.pathname.endsWith('.html');
+    if (!isHtmlTarget) return;
+
+    // Même page avec seulement un changement d'ancre : laisser le navigateur scroller
+    const samePage =
+      normalizePageName(url.pathname) === normalizePageName(window.location.pathname);
+    if (samePage && url.hash) {
+      const searchDialog = document.getElementById('site-search-dialog');
+      if (searchDialog?.open) searchDialog.close();
+      return;
+    }
+
+    e.preventDefault();
+    navigateTo(url, { pushState: true });
+  });
+
+  window.addEventListener('popstate', () => {
+    const url = new URL(window.location.href);
+    navigateTo(url, { pushState: false });
+  });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   initMobileNav();
   initLanguageSwitcher();
@@ -397,4 +558,5 @@ document.addEventListener('DOMContentLoaded', () => {
   initNooPlusDemo();
   initSiteSearch();
   initAmbientAudio();
+  initSoftNavigation();
 });

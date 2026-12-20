@@ -1,88 +1,116 @@
 /* ==========================================================================
-   NOO (www.noo.be) — Ambiance sonore zen / numérique (Tone.js + fallback WebAudio)
-   Nappe harmonique douce (Dmaj9) + rares scintillements synaptiques discrets
+   NOO (www.noo.be) — Syntonisation psycho-acoustique (Tone.js v15 + fallback WebAudio)
+   - Précharge Tone.js silencieusement (sans jamais bloquer l'AudioContext avant un geste)
+   - Démarre de façon immédiate et déterministe sur clic (bandeau cookies, bouton Syntonie,
+     ou toute première interaction click / keydown / touchend)
+   - Coupable à tout moment via le bouton "Syntonie" (préférence locale)
    ========================================================================== */
 
-const AUDIO_PREF_KEY = 'noo_be_ambient_audio_v1';
+const AUDIO_PREF_KEY = 'noo_be_ambient_audio_v5';
+const TOAST_SHOWN_KEY = 'noo_be_syntonie_toast_shown';
 const TONE_CDN_URL = 'https://cdn.jsdelivr.net/npm/tone@15.0.4/build/Tone.js';
 
 export const AMBIENT_CONFIG = {
+  defaultEnabled: true,
   padChords: [
     ['D3', 'A3', 'E4', 'F#4'],
     ['B2', 'F#3', 'D4', 'A4'],
     ['G2', 'D3', 'A3', 'F#4'],
     ['A2', 'E3', 'B3', 'E4'],
   ],
+  padChordsHz: [
+    [146.83, 220.0, 329.63, 369.99],
+    [123.47, 185.0, 293.66, 440.0],
+    [98.0, 146.83, 220.0, 369.99],
+    [110.0, 164.81, 246.94, 329.63],
+  ],
   chimeNotes: ['A4', 'B4', 'D5', 'E5', 'F#5', 'A5'],
-  chordIntervalSeconds: 10,
-  chimeIntervalSeconds: 4.5,
+  chimeNotesHz: [440.0, 493.88, 587.33, 659.25, 739.99, 880.0],
+  chordIntervalSeconds: 9.5,
+  chimeIntervalSeconds: 4.2,
 };
 
 let toneLoadPromise = null;
 
-function loadToneLibrary() {
-  if (typeof window !== 'undefined' && window.Tone) {
-    return Promise.resolve(window.Tone);
+function preloadToneLibrary() {
+  if (typeof window === 'undefined' || typeof document === 'undefined') {
+    return Promise.resolve(null);
   }
+  if (window.Tone) return Promise.resolve(window.Tone);
   if (toneLoadPromise) return toneLoadPromise;
 
-  toneLoadPromise = new Promise((resolve, reject) => {
+  toneLoadPromise = new Promise((resolve) => {
     const script = document.createElement('script');
     script.src = TONE_CDN_URL;
     script.async = true;
-    script.onload = () => {
-      if (window.Tone) {
-        resolve(window.Tone);
-      } else {
-        reject(new Error('Tone.js indisponible après chargement'));
-      }
-    };
-    script.onerror = () => reject(new Error('Échec de chargement CDN Tone.js'));
+    script.onload = () => resolve(window.Tone || null);
+    script.onerror = () => resolve(null);
     document.head.appendChild(script);
   });
 
   return toneLoadPromise;
 }
 
+function withTimeout(promise, ms) {
+  return Promise.race([
+    promise,
+    new Promise((resolve) => window.setTimeout(() => resolve('timeout'), ms)),
+  ]);
+}
+
 function createToneEngine(Tone) {
   let master = null;
-  let padSynth = null;
-  let chimeSynth = null;
+  let delay = null;
+  let chorus = null;
   let filter = null;
   let lfo = null;
-  let chorus = null;
-  let reverb = null;
-  let delay = null;
-  let chordLoop = null;
-  let chimeLoop = null;
-  let chordIndex = 0;
-  let chimeStep = 0;
+  let padSynth = null;
+  let chimeSynth = null;
+  let chordTimer = null;
+  let chimeTimer = null;
+  let chordIndex = 1;
+  let chimeStep = 1;
 
   return {
+    name: 'Tone.js',
+
     async start() {
-      await Tone.start();
+      const startRes = await withTimeout(Tone.start(), 350);
+      if (startRes === 'timeout') return false;
+
+      const ctx = typeof Tone.getContext === 'function' ? Tone.getContext() : null;
+      if (ctx && ctx.state !== 'running') {
+        await withTimeout(ctx.resume(), 250);
+        if (ctx.state !== 'running') return false;
+      }
 
       master = new Tone.Gain(0.0001).toDestination();
-      reverb = new Tone.Reverb({ decay: 7.5, wet: 0.62 }).connect(master);
+
+      delay = new Tone.FeedbackDelay({
+        delayTime: 0.42,
+        feedback: 0.36,
+        wet: 0.4,
+      }).connect(master);
+
       chorus = new Tone.Chorus({
         frequency: 0.22,
-        delayTime: 4.5,
+        delayTime: 4.0,
         depth: 0.35,
-        wet: 0.35,
+        wet: 0.32,
       })
-        .connect(reverb)
+        .connect(delay)
         .start();
 
       filter = new Tone.Filter({
         type: 'lowpass',
-        frequency: 620,
-        Q: 0.9,
+        frequency: 820,
+        Q: 0.85,
       }).connect(chorus);
 
       lfo = new Tone.LFO({
-        frequency: 0.06,
-        min: 340,
-        max: 1150,
+        frequency: 0.08,
+        min: 440,
+        max: 1450,
       })
         .connect(filter.frequency)
         .start();
@@ -90,179 +118,309 @@ function createToneEngine(Tone) {
       padSynth = new Tone.PolySynth(Tone.Synth, {
         oscillator: { type: 'sine' },
         envelope: {
-          attack: 3.4,
-          decay: 1.5,
-          sustain: 0.72,
-          release: 4.8,
+          attack: 1.2,
+          decay: 1.0,
+          sustain: 0.78,
+          release: 3.8,
         },
-        volume: -18,
+        volume: -10,
       }).connect(filter);
-
-      delay = new Tone.FeedbackDelay({
-        delayTime: '4n.',
-        feedback: 0.32,
-        wet: 0.4,
-      }).connect(reverb);
 
       chimeSynth = new Tone.Synth({
         oscillator: { type: 'triangle' },
         envelope: {
-          attack: 0.14,
-          decay: 1.8,
+          attack: 0.05,
+          decay: 1.4,
           sustain: 0.0,
-          release: 2.2,
+          release: 1.8,
         },
-        volume: -28,
+        volume: -18,
       }).connect(delay);
 
-      chordIndex = 0;
-      chimeStep = 0;
-
-      chordLoop = new Tone.Loop((time) => {
-        const chord =
-          AMBIENT_CONFIG.padChords[chordIndex % AMBIENT_CONFIG.padChords.length];
-        padSynth.triggerAttackRelease(chord, 9.2, time, 0.55);
-        chordIndex += 1;
-      }, AMBIENT_CONFIG.chordIntervalSeconds).start(0);
-
-      chimeLoop = new Tone.Loop((time) => {
-        // Espace organique : une note cristalline douce sur deux temps environ
-        if (chimeStep % 3 !== 1) {
-          const note =
-            AMBIENT_CONFIG.chimeNotes[
-              (chimeStep * 2 + chordIndex) % AMBIENT_CONFIG.chimeNotes.length
-            ];
-          chimeSynth.triggerAttackRelease(note, '2n', time + 0.35, 0.35);
+      // Accord et scintillement immédiats (indépendants de Tone.Transport)
+      padSynth.triggerAttackRelease(AMBIENT_CONFIG.padChords[0], 9.0, undefined, 0.72);
+      window.setTimeout(() => {
+        if (!chimeSynth) return;
+        try {
+          chimeSynth.triggerAttackRelease(AMBIENT_CONFIG.chimeNotes[0], '2n', undefined, 0.42);
+        } catch {
+          // Ignore if already disposed
         }
-        chimeStep += 1;
-      }, AMBIENT_CONFIG.chimeIntervalSeconds).start(2.2);
+      }, 900);
 
-      Tone.getTransport().start();
-      master.gain.rampTo(0.32, 2.2);
+      chordIndex = 1;
+      chimeStep = 1;
+
+      chordTimer = window.setInterval(() => {
+        if (!padSynth) return;
+        try {
+          const chord =
+            AMBIENT_CONFIG.padChords[chordIndex % AMBIENT_CONFIG.padChords.length];
+          padSynth.triggerAttackRelease(chord, 9.0, undefined, 0.68);
+          chordIndex += 1;
+        } catch {
+          // Ignore transient scheduling error
+        }
+      }, AMBIENT_CONFIG.chordIntervalSeconds * 1000);
+
+      chimeTimer = window.setInterval(() => {
+        if (!chimeSynth) return;
+        try {
+          if (chimeStep % 3 !== 2) {
+            const note =
+              AMBIENT_CONFIG.chimeNotes[
+                (chimeStep * 2 + chordIndex) % AMBIENT_CONFIG.chimeNotes.length
+              ];
+            chimeSynth.triggerAttackRelease(note, '2n', undefined, 0.42);
+          }
+          chimeStep += 1;
+        } catch {
+          // Ignore transient scheduling error
+        }
+      }, AMBIENT_CONFIG.chimeIntervalSeconds * 1000);
+
+      master.gain.rampTo(0.55, 1.1);
+      return true;
     },
 
     stop() {
+      if (chordTimer !== null) {
+        window.clearInterval(chordTimer);
+        chordTimer = null;
+      }
+      if (chimeTimer !== null) {
+        window.clearInterval(chimeTimer);
+        chimeTimer = null;
+      }
       if (!master) return;
+      const closingMaster = master;
+      const closingPad = padSynth;
+      const closingChime = chimeSynth;
+      const closingLfo = lfo;
+      const closingFilter = filter;
+      const closingChorus = chorus;
+      const closingDelay = delay;
+      master = null;
+      padSynth = null;
+      chimeSynth = null;
+      lfo = null;
+      filter = null;
+      chorus = null;
+      delay = null;
+
       try {
-        master.gain.rampTo(0.0001, 0.85);
+        closingMaster.gain.rampTo(0.0001, 0.6);
       } catch {
         // Ignore ramp error
       }
       window.setTimeout(() => {
         try {
-          chordLoop?.stop();
-          chordLoop?.dispose();
-          chimeLoop?.stop();
-          chimeLoop?.dispose();
-          padSynth?.releaseAll();
-          padSynth?.dispose();
-          chimeSynth?.dispose();
-          lfo?.stop();
-          lfo?.dispose();
-          filter?.dispose();
-          chorus?.dispose();
-          delay?.dispose();
-          reverb?.dispose();
-          master?.dispose();
+          closingPad?.releaseAll();
+          closingPad?.dispose();
+          closingChime?.dispose();
+          closingLfo?.stop();
+          closingLfo?.dispose();
+          closingFilter?.dispose();
+          closingChorus?.dispose();
+          closingDelay?.dispose();
+          closingMaster?.dispose();
         } catch {
           // Ignore cleanup errors
         }
-        master = null;
-      }, 920);
+      }, 680);
     },
   };
 }
 
 /**
- * Fallback Web Audio API natif si le CDN Tone.js est bloqué hors-ligne / pare-feu
+ * Fallback Web Audio API natif évolutif (zéro dépendance réseau, démarrage synchrone)
  */
 function createNativeFallbackEngine() {
   let ctx = null;
   let master = null;
-  let oscs = [];
+  let filter = null;
   let lfo = null;
+  let chordTimer = null;
+  let chimeTimer = null;
+  let chordIndex = 0;
+  let chimeStep = 0;
+
+  const triggerChord = (freqs) => {
+    if (!ctx || !filter || ctx.state !== 'running') return;
+    const now = ctx.currentTime;
+    freqs.forEach((hz, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = i % 2 === 0 ? 'sine' : 'triangle';
+      osc.frequency.setValueAtTime(hz, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.085, now + 1.3);
+      gain.gain.setValueAtTime(0.08, now + 7.2);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 10.6);
+      osc.connect(gain);
+      gain.connect(filter);
+      osc.start(now);
+      osc.stop(now + 10.8);
+    });
+  };
+
+  const triggerChime = (hz) => {
+    if (!ctx || !master || ctx.state !== 'running') return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(hz, now);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.045, now + 0.06);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.9);
+    osc.connect(gain);
+    gain.connect(master);
+    osc.start(now);
+    osc.stop(now + 2.0);
+  };
 
   return {
+    name: 'WebAudio natif',
+
     async start() {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return false;
       ctx = new AudioCtx();
-      await ctx.resume();
+      if (ctx.state !== 'running') {
+        await withTimeout(ctx.resume(), 350);
+      }
+      if (ctx.state !== 'running') {
+        try {
+          await ctx.close();
+        } catch {
+          // Ignore
+        }
+        ctx = null;
+        return false;
+      }
 
       master = ctx.createGain();
       master.gain.setValueAtTime(0.0001, ctx.currentTime);
       master.connect(ctx.destination);
 
-      const filter = ctx.createBiquadFilter();
+      filter = ctx.createBiquadFilter();
       filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(580, ctx.currentTime);
+      filter.frequency.setValueAtTime(760, ctx.currentTime);
       filter.connect(master);
 
       lfo = ctx.createOscillator();
       const lfoGain = ctx.createGain();
-      lfo.frequency.setValueAtTime(0.07, ctx.currentTime);
-      lfoGain.gain.setValueAtTime(220, ctx.currentTime);
+      lfo.frequency.setValueAtTime(0.075, ctx.currentTime);
+      lfoGain.gain.setValueAtTime(280, ctx.currentTime);
       lfo.connect(lfoGain);
       lfoGain.connect(filter.frequency);
       lfo.start();
 
-      // Accord Dmaj9 doux (D3, A3, E4, F#4)
-      const freqs = [146.83, 220.0, 329.63, 369.99];
-      oscs = freqs.map((hz, i) => {
-        const osc = ctx.createOscillator();
-        const g = ctx.createGain();
-        osc.type = i % 2 === 0 ? 'sine' : 'triangle';
-        osc.frequency.setValueAtTime(hz, ctx.currentTime);
-        g.gain.setValueAtTime(0.06, ctx.currentTime);
-        osc.connect(g);
-        g.connect(filter);
-        osc.start();
-        return osc;
-      });
+      chordIndex = 0;
+      chimeStep = 0;
 
-      master.gain.exponentialRampToValueAtTime(0.18, ctx.currentTime + 2.0);
+      triggerChord(AMBIENT_CONFIG.padChordsHz[0]);
+      chordIndex = 1;
+
+      window.setTimeout(() => {
+        triggerChime(AMBIENT_CONFIG.chimeNotesHz[0]);
+      }, 900);
+
+      chordTimer = window.setInterval(() => {
+        const chord =
+          AMBIENT_CONFIG.padChordsHz[chordIndex % AMBIENT_CONFIG.padChordsHz.length];
+        triggerChord(chord);
+        chordIndex += 1;
+      }, AMBIENT_CONFIG.chordIntervalSeconds * 1000);
+
+      chimeTimer = window.setInterval(() => {
+        if (chimeStep % 3 !== 2) {
+          const hz =
+            AMBIENT_CONFIG.chimeNotesHz[
+              (chimeStep * 2 + chordIndex) % AMBIENT_CONFIG.chimeNotesHz.length
+            ];
+          triggerChime(hz);
+        }
+        chimeStep += 1;
+      }, AMBIENT_CONFIG.chimeIntervalSeconds * 1000);
+
+      master.gain.exponentialRampToValueAtTime(0.45, ctx.currentTime + 1.1);
+      return true;
     },
 
     stop() {
+      if (chordTimer !== null) {
+        window.clearInterval(chordTimer);
+        chordTimer = null;
+      }
+      if (chimeTimer !== null) {
+        window.clearInterval(chimeTimer);
+        chimeTimer = null;
+      }
       if (!ctx || !master) return;
       try {
-        master.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.7);
+        master.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.55);
       } catch {
         // Ignore
       }
       const closingCtx = ctx;
-      const closingOscs = oscs;
       const closingLfo = lfo;
       ctx = null;
       master = null;
-      oscs = [];
+      filter = null;
       lfo = null;
       window.setTimeout(() => {
-        closingOscs.forEach((o) => {
-          try { o.stop(); } catch { /* noop */ }
-        });
-        try { closingLfo?.stop(); } catch { /* noop */ }
-        try { closingCtx.close(); } catch { /* noop */ }
-      }, 780);
+        try {
+          closingLfo?.stop();
+        } catch {
+          /* noop */
+        }
+        try {
+          closingCtx.close();
+        } catch {
+          /* noop */
+        }
+      }, 620);
     },
   };
+}
+
+let triggerAudioUnlockFn = null;
+
+export function unlockAmbientAudio() {
+  if (typeof triggerAudioUnlockFn === 'function') {
+    triggerAudioUnlockFn();
+  }
 }
 
 export function initAmbientAudio() {
   const buttons = [...document.querySelectorAll('[data-audio-toggle]')];
   if (!buttons.length) return;
 
+  // Précharger Tone.js en arrière-plan (sans toucher à l'AudioContext avant un geste)
+  preloadToneLibrary();
+
+  let userMuted = false;
+  try {
+    userMuted = window.localStorage.getItem(AUDIO_PREF_KEY) === 'off';
+  } catch {
+    userMuted = false;
+  }
+
   let active = false;
-  let loading = false;
+  let starting = false;
   let engine = null;
+  let toastTimer = null;
 
   const syncButtons = () => {
     buttons.forEach((btn) => {
       btn.classList.toggle('is-playing', active);
-      btn.classList.toggle('is-loading', loading);
+      btn.classList.toggle('is-loading', starting);
       btn.setAttribute('aria-pressed', String(active));
       const label = btn.querySelector('.audio-toggle-label');
       if (label) {
-        label.textContent = loading ? 'Calibrage…' : active ? 'Syntonie α' : 'Syntonie';
+        label.textContent = starting ? 'Calibrage…' : active ? 'Syntonie α' : 'Syntonie';
       }
       btn.title = active
         ? 'Suspendre la syntonisation psycho-acoustique noo+'
@@ -270,8 +428,13 @@ export function initAmbientAudio() {
     });
   };
 
-  let toastTimer = null;
-  const showCalibrationToast = () => {
+  const showCalibrationToast = (force = false) => {
+    try {
+      if (!force && window.sessionStorage.getItem(TOAST_SHOWN_KEY)) return;
+      window.sessionStorage.setItem(TOAST_SHOWN_KEY, '1');
+    } catch {
+      // Ignore
+    }
     let toast = document.getElementById('syntonie-toast');
     if (!toast) {
       toast = document.createElement('div');
@@ -286,71 +449,114 @@ export function initAmbientAudio() {
     toastTimer = window.setTimeout(() => toast.remove(), 3800);
   };
 
-  const toggle = async () => {
-    if (loading) return;
+  const detachGestureUnlock = () => {
+    window.removeEventListener('click', handleFirstGesture, true);
+    window.removeEventListener('keydown', handleFirstGesture, true);
+    window.removeEventListener('touchend', handleFirstGesture, true);
+  };
+
+  const startAudioNow = async ({ fromManualToggle = false } = {}) => {
+    if (active || starting) return active;
+    starting = true;
+    syncButtons();
+
+    let started = false;
+
+    // 1. Tenter Tone.js si déjà prêt (avec son propre try/catch isolé)
+    if (window.Tone) {
+      try {
+        const toneEng = createToneEngine(window.Tone);
+        started = await toneEng.start();
+        if (started) {
+          engine = toneEng;
+          console.info('[NOO Syntonie] Moteur actif : Tone.js');
+        }
+      } catch (err) {
+        console.warn('[NOO Syntonie] Tone.js indisponible, bascule Web Audio natif :', err);
+        started = false;
+      }
+    }
+
+    // 2. Fallback garanti Web Audio natif évolutif
+    if (!started) {
+      try {
+        const nativeEng = createNativeFallbackEngine();
+        started = await nativeEng.start();
+        if (started) {
+          engine = nativeEng;
+          console.info('[NOO Syntonie] Moteur actif : WebAudio natif');
+        }
+      } catch (err) {
+        console.warn('[NOO Syntonie] Impossible d’initialiser l’audio :', err);
+        started = false;
+      }
+    }
+
+    active = Boolean(started);
+    starting = false;
 
     if (active) {
-      active = false;
-      engine?.stop();
+      detachGestureUnlock();
+      showCalibrationToast(fromManualToggle);
+    } else {
       engine = null;
+    }
+
+    syncButtons();
+    return active;
+  };
+
+  const stopAudioNow = () => {
+    active = false;
+    engine?.stop();
+    engine = null;
+    syncButtons();
+  };
+
+  function handleFirstGesture(event) {
+    if (userMuted || active) {
+      detachGestureUnlock();
+      return;
+    }
+    if (starting) return;
+    if (event.target?.closest?.('[data-audio-toggle]')) return;
+    startAudioNow({ fromManualToggle: false });
+  }
+
+  const toggle = async () => {
+    if (starting) return;
+    if (active) {
+      userMuted = true;
+      detachGestureUnlock();
+      stopAudioNow();
       try {
         window.localStorage.setItem(AUDIO_PREF_KEY, 'off');
       } catch {
         // Ignore
       }
-      if (active) showCalibrationToast();
-      syncButtons();
       return;
     }
 
-    loading = true;
-    syncButtons();
-
+    userMuted = false;
     try {
-      const Tone = await loadToneLibrary();
-      engine = createToneEngine(Tone);
-      await engine.start();
-      active = true;
+      window.localStorage.setItem(AUDIO_PREF_KEY, 'on');
     } catch {
-      try {
-        engine = createNativeFallbackEngine();
-        await engine.start();
-        active = true;
-      } catch {
-        active = false;
-      }
-    } finally {
-      loading = false;
-      try {
-        if (active) window.localStorage.setItem(AUDIO_PREF_KEY, 'on');
-      } catch {
-        // Ignore
-      }
-      if (active) showCalibrationToast();
-      syncButtons();
+      // Ignore
     }
+    await startAudioNow({ fromManualToggle: true });
   };
 
   buttons.forEach((btn) => btn.addEventListener('click', toggle));
-
-  // Si l'utilisateur avait déjà activé la nappe sur une autre page,
-  // reprendre discrètement dès la première interaction sur la nouvelle page
-  let preferredOn = false;
-  try {
-    preferredOn = window.localStorage.getItem(AUDIO_PREF_KEY) === 'on';
-  } catch {
-    preferredOn = false;
-  }
-
-  if (preferredOn) {
-    const resumeOnce = (e) => {
-      if (e.target.closest?.('[data-audio-toggle]')) return;
-      if (!active && !loading) {
-        toggle();
-      }
-    };
-    window.addEventListener('pointerdown', resumeOnce, { once: true });
-  }
-
   syncButtons();
+
+  triggerAudioUnlockFn = () => {
+    if (userMuted || active || starting) return;
+    startAudioNow({ fromManualToggle: false });
+  };
+
+  if (!userMuted && AMBIENT_CONFIG.defaultEnabled) {
+    window.addEventListener('click', handleFirstGesture, true);
+    window.addEventListener('keydown', handleFirstGesture, true);
+    window.addEventListener('touchend', handleFirstGesture, true);
+  }
 }
