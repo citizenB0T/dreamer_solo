@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { searchSite } from '../js/searchIndex.js';
 import { AMBIENT_CONFIG } from '../js/ambientAudio.js';
+import { CHAT_QUICK_REPLIES, findChatReply } from '../js/chatWidget.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PAGES = [
@@ -150,5 +151,34 @@ test('Style de marque noo+ uniformisé (.nooplus-wordmark) sur tout le texte vis
       }
     }
     assert.ok(styledCount > 0, `Aucune occurrence stylisée de noo+ dans ${page}`);
+  }
+});
+
+test('Chatbot corporate ("Comment pouvons-nous vous aider ?") fonctionnel et 100 % étanche Étape 1', () => {
+  assert.ok(CHAT_QUICK_REPLIES.length >= 4, 'Au moins 4 suggestions rapides attendues');
+
+  const loc = findChatReply('Où se trouvent vos bureaux à Namur ?');
+  assert.equal(loc.id, 'locations');
+  assert.match(loc.reply, /Rue Godefroid 5bis, 5000 Namur/);
+
+  const rgpd = findChatReply('Politique RGPD et vie privée');
+  assert.equal(rgpd.id, 'privacy');
+  assert.match(rgpd.reply, /RGPD/);
+
+  const pat = findChatReply('Parlez-moi du patrimoine wallon');
+  assert.equal(pat.id, 'patrimoine');
+  assert.match(pat.reply, /Patrimoine/);
+
+  const noo = findChatReply('Qu’est-ce que noo+ ?');
+  assert.equal(noo.id, 'nooplus');
+  assert.match(noo.reply, /noo\+/);
+
+  const fallback = findChatReply('Question totalement inconnue xyz123');
+  assert.equal(fallback.id, 'fallback');
+  assert.equal(fallback.showQuickReplies, true);
+
+  const chatSrc = fs.readFileSync(path.join(ROOT, 'js', 'chatWidget.js'), 'utf8');
+  for (const rx of FORBIDDEN_STAGE1_TERMS) {
+    assert.ok(!rx.test(chatSrc), `Fuite ARG interdite (${rx}) détectée dans js/chatWidget.js`);
   }
 });

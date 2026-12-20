@@ -3,6 +3,7 @@
    ========================================================================== */
 
 import { initAmbientAudio, unlockAmbientAudio } from './ambientAudio.js';
+import { initChatWidget } from './chatWidget.js';
 import { SEARCH_SUGGESTIONS, searchSite } from './searchIndex.js';
 
 const DEMO_SCENARIOS = {
@@ -558,5 +559,6 @@ document.addEventListener('DOMContentLoaded', () => {
   initNooPlusDemo();
   initSiteSearch();
   initAmbientAudio();
+  initChatWidget();
   initSoftNavigation();
 });
