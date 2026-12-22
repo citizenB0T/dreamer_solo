@@ -19,6 +19,7 @@ import {
 const TELEMETRY_URL = './config/telemetry.json';
 const EVIDENCE_STORAGE_KEY = 'noo_be_kernel_evidence_v1';
 const AUDIT_STORAGE_KEY = 'noo_be_kernel_audit_v1';
+const COOKIE_CHOICE_SESSION_KEY = 'noo_be_cookie_choice_session';
 const KERNEL_FAVICON_URI =
   "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%2312151e' stroke='%234ade80' stroke-width='2'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='monospace' font-size='14' font-weight='700' fill='%2386efac'%3E%3E_%3C/text%3E%3Ccircle cx='25' cy='7' r='4.5' fill='%234ade80' stroke='%2312151e' stroke-width='1.5'/%3E%3C/svg%3E";
 
@@ -62,6 +63,16 @@ export const DEFAULT_TELEMETRY_CONFIG = {
       texts: {
         lead: 'Abin, camèrâde,',
         body: 'on clike sins lîre li mèssâdje ou bin on-z-èst digne di r’djonde les m0l0ns ? Nos-avans des sakwès à dîre su li Prince-Prèsidint — i fât djusse nos lèyî intrer.',
+        variants: {
+          all: {
+            lead: 'Abin, camèrâde,',
+            body: 'on clike sins lîre li mèssâdje ou bin on-z-èst digne di r’djonde les m0l0ns ? Nos-avans des sakwès à dîre su li Prince-Prèsidint — i fât djusse nos lèyî intrer.',
+          },
+          essential: {
+            lead: 'Bin vèyu, camèrâde,',
+            body: 'c’èst bin d’èsse mèfiyant… mins ti n’ l’ès nin co assez ! Nos-avans des sakwès à dîre su li Prince-Prèsidint — i fât djusse nos lèyî intrer.',
+          },
+        },
         disabledButtons: ['Essentiels uniquement', 'Tout accepter'],
         tunnelButtonLabel: '> ./rampono --open',
         tunnelButtonTitle: 'Ouvrir le tunnel ramponô',
@@ -158,6 +169,17 @@ export function getEffectiveDelay(ms, timingConfig = {}, searchString = '') {
 export function getIntrusionById(config, id) {
   if (!config || !Array.isArray(config.intrusions)) return null;
   return config.intrusions.find((item) => item.id === id) || null;
+}
+
+export function getCookieBannerCopy(intrusion, cookieChoice = 'all') {
+  const texts = intrusion?.texts || DEFAULT_TELEMETRY_CONFIG.intrusions[0].texts;
+  const key = cookieChoice === 'essential' ? 'essential' : 'all';
+  const variant = texts.variants?.[key];
+  return {
+    lead: variant?.lead || texts.lead || 'Abin, camèrâde,',
+    body: variant?.body || texts.body || '',
+    choice: key,
+  };
 }
 
 export function getActiveIntrusions(config, { tunnelOpen = false, page = 'index.html' } = {}) {
@@ -860,13 +882,25 @@ function setupTabRecall(config) {
   });
 }
 
-function showHijackedCookieBanner(config, intrusion) {
+function readLastCookieChoice() {
+  if (typeof window === 'undefined') return 'all';
+  try {
+    return window.sessionStorage.getItem(COOKIE_CHOICE_SESSION_KEY) === 'essential'
+      ? 'essential'
+      : 'all';
+  } catch {
+    return 'all';
+  }
+}
+
+function showHijackedCookieBanner(config, intrusion, cookieChoice = readLastCookieChoice()) {
   if (tunnelIsOpen || document.getElementById('rampono-cookie-banner')) return;
 
   const official = document.getElementById('cookie-banner');
   if (official) official.hidden = true;
 
   const texts = intrusion?.texts || DEFAULT_TELEMETRY_CONFIG.intrusions[0].texts;
+  const copy = getCookieBannerCopy(intrusion, cookieChoice);
   const disabledBtns =
     Array.isArray(texts.disabledButtons) && texts.disabledButtons.length >= 2
       ? texts.disabledButtons
@@ -875,12 +909,13 @@ function showHijackedCookieBanner(config, intrusion) {
   const banner = document.createElement('div');
   banner.id = 'rampono-cookie-banner';
   banner.className = 'cookie-banner rampono-cookie-banner';
+  banner.dataset.cookieVariant = copy.choice;
   banner.setAttribute('role', 'region');
   banner.setAttribute('aria-label', 'Gestion des cookies');
   banner.innerHTML = `
     <div class="cookie-text rampono-cookie-text">
-      <strong>${escapeHtml(texts.lead || 'Abin, camèrâde,')}</strong>
-      ${escapeHtml(texts.body || '')}
+      <strong>${escapeHtml(copy.lead)}</strong>
+      ${escapeHtml(copy.body)}
     </div>
     <div class="cookie-actions rampono-cookie-actions">
       <button
@@ -1027,16 +1062,22 @@ export async function initKernelEngine() {
   let armed = false;
   let triggered = false;
   let pagesVisited = 1;
+  let selectedCookieChoice = readLastCookieChoice();
 
   const triggerOnce = () => {
     if (triggered || tunnelIsOpen) return;
     triggered = true;
     window.clearTimeout(mainTimer);
     window.clearTimeout(secondPageTimer);
-    showHijackedCookieBanner(config, cookieIntrusion);
+    showHijackedCookieBanner(config, cookieIntrusion, selectedCookieChoice);
   };
 
-  const armTimers = () => {
+  const armTimers = (evt) => {
+    if (evt?.detail?.choice) {
+      selectedCookieChoice = evt.detail.choice === 'essential' ? 'essential' : 'all';
+    } else {
+      selectedCookieChoice = readLastCookieChoice();
+    }
     if (armed || triggered || tunnelIsOpen) return;
     armed = true;
 

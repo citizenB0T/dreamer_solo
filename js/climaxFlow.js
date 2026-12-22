@@ -327,6 +327,12 @@ export function openEpilogueCurtain(endingKey, config, { evidenceSet, auditedPay
   const menterieUrl = t.menterieUrl || CODEX_MENTERIE_URL;
   const hasDadBio = evidenceSet?.has?.('dad_bio');
   const hasPressArchives = evidenceSet?.has?.('press_archives');
+  let choseEssentialCookies = false;
+  try {
+    choseEssentialCookies = window.sessionStorage.getItem('noo_be_cookie_choice_session') === 'essential';
+  } catch {
+    choseEssentialCookies = false;
+  }
 
   document.getElementById('epilogue-curtain-dialog')?.remove();
 
@@ -372,6 +378,9 @@ export function openEpilogueCurtain(endingKey, config, { evidenceSet, auditedPay
             <h3>Votre bilan d’Esprit Critique</h3>
             <p class="epilogue-takeaway">${escapeHtml(ending.emiTakeaway || '')}</p>
             <ul class="epilogue-checklist">
+              <li class="${choseEssentialCookies ? 'is-ok' : ''}">
+                ${choseEssentialCookies ? '✓' : '○'} Réflexe cookies à l’arrivée : ${choseEssentialCookies ? '« Essentiels uniquement » sélectionné' : '« Tout accepter » cliqué'}
+              </li>
               <li class="${hasDadBio ? 'is-ok' : ''}">
                 ${hasDadBio ? '✓' : '○'} Inspection du storytelling de DAD (« Prince-Président des Menteurs »)
               </li>

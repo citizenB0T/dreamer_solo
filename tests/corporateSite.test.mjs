@@ -9,6 +9,7 @@ import { CHAT_QUICK_REPLIES, findChatReply } from '../js/chatWidget.js';
 import {
   DEFAULT_TELEMETRY_CONFIG,
   getActiveIntrusions,
+  getCookieBannerCopy,
   getEffectiveDelay,
   getIntrusionById,
   getKernelChatInterference,
@@ -225,6 +226,15 @@ test('Configuration discrète config/telemetry.json & moteur tunnel ramponô (B-
   assert.match(b01.texts.body, /Prince-Prèsidint/);
   assert.equal(b01.texts.disabledButtons.length, 2);
   assert.equal(b01.texts.tunnelButtonLabel, '> ./rampono --open');
+
+  // Variantes adaptatives selon le choix cookies initial ("all" vs "essential")
+  const copyAll = getCookieBannerCopy(b01, 'all');
+  const copyEssential = getCookieBannerCopy(b01, 'essential');
+  assert.match(copyAll.lead, /Abin, camèrâde/);
+  assert.match(copyAll.body, /sins lîre/);
+  assert.match(copyEssential.lead, /Bin vèyu, camèrâde/);
+  assert.match(copyEssential.body, /mèfiyant/);
+  assert.match(copyEssential.body, /assez/);
 
   // Mode accélération ?fast=1 pour les tests
   assert.equal(getEffectiveDelay(18000, merged.timing, ''), 18000);

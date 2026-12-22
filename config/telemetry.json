@@ -44,6 +44,16 @@
       "texts": {
         "lead": "Abin, camèrâde,",
         "body": "on clike sins lîre li mèssâdje ou bin on-z-èst digne di r’djonde les m0l0ns ? Nos-avans des sakwès à dîre su li Prince-Prèsidint — i fât djusse nos lèyî intrer.",
+        "variants": {
+          "all": {
+            "lead": "Abin, camèrâde,",
+            "body": "on clike sins lîre li mèssâdje ou bin on-z-èst digne di r’djonde les m0l0ns ? Nos-avans des sakwès à dîre su li Prince-Prèsidint — i fât djusse nos lèyî intrer."
+          },
+          "essential": {
+            "lead": "Bin vèyu, camèrâde,",
+            "body": "c’èst bin d’èsse mèfiyant… mins ti n’ l’ès nin co assez ! Nos-avans des sakwès à dîre su li Prince-Prèsidint — i fât djusse nos lèyî intrer."
+          }
+        },
         "disabledButtons": ["Essentiels uniquement", "Tout accepter"],
         "tunnelButtonLabel": "> ./rampono --open",
         "tunnelButtonTitle": "Ouvrir le tunnel ramponô",

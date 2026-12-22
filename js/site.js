@@ -95,6 +95,7 @@ function initLanguageSwitcher() {
 }
 
 const COOKIE_SESSION_KEY = 'noo_be_cookie_dismissed_session';
+const COOKIE_CHOICE_SESSION_KEY = 'noo_be_cookie_choice_session';
 
 function initCookieBanner() {
   const banner = document.getElementById('cookie-banner');
@@ -121,14 +122,16 @@ function initCookieBanner() {
   banner.hidden = false;
   banner.querySelectorAll('[data-cookie-choice]').forEach((btn) => {
     btn.addEventListener('click', () => {
+      const choice = btn.dataset.cookieChoice === 'essential' ? 'essential' : 'all';
       try {
         window.sessionStorage.setItem(COOKIE_SESSION_KEY, '1');
+        window.sessionStorage.setItem(COOKIE_CHOICE_SESSION_KEY, choice);
       } catch {
         // Ignore
       }
       banner.hidden = true;
       unlockAmbientAudio();
-      window.dispatchEvent(new CustomEvent('noo:cookie-dismissed'));
+      window.dispatchEvent(new CustomEvent('noo:cookie-dismissed', { detail: { choice } }));
     });
   });
 }
