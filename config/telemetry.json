@@ -1,0 +1,324 @@
+{
+  "schema": "noo-runtime-telemetry/1.0",
+  "enabled": true,
+  "storageKey": "noo_be_rampono_tunnel_v1",
+  "resetOnIndexReload": true,
+  "timing": {
+    "delayAfterCookieMs": 18000,
+    "secondPageDelayMs": 3500,
+    "handshakeDurationMs": 2200,
+    "autoOpenPacketDelayMs": 0,
+    "fastQueryParam": "fast",
+    "fastScale": 0.15
+  },
+  "audio": {
+    "playCookieGlitch": true,
+    "playTunnelSignal": true
+  },
+  "tabRecall": {
+    "enabled": true,
+    "rotateIntervalMs": 1800,
+    "audioPingDelayMs": 3000,
+    "playAudioPing": true,
+    "minAwayForReturnNoteMs": 3000,
+    "showReturnNote": true,
+    "beforeTunnelTitles": [
+      "● T’ès djà èvôye ?",
+      "m0l0ns // r’wète chal"
+    ],
+    "tunnelActiveTitles": [
+      "● R’vin vèy, camèrâde",
+      "ramponô // actif"
+    ],
+    "returnNoteBeforeTunnel": "> T’ès rivnou — nos-èstîs co chal.",
+    "returnNoteTunnelActive": "> ramponô: retour détecté — t’ès rivnou, camèrâde."
+  },
+  "intrusions": [
+    {
+      "id": "cookie_tunnel",
+      "code": "B-01",
+      "label": "Bandeau cookies détourné (tunnel ramponô)",
+      "enabled": true,
+      "requiresTunnel": false,
+      "pages": ["*"],
+      "texts": {
+        "lead": "Abin, camèrâde,",
+        "body": "on clike sins lîre li mèssâdje ou bin on-z-èst digne di r’djonde les m0l0ns ? Nos-avans des sakwès à dîre su li Prince-Prèsidint — i fât djusse nos lèyî intrer.",
+        "disabledButtons": ["Essentiels uniquement", "Tout accepter"],
+        "tunnelButtonLabel": "> ./rampono --open",
+        "tunnelButtonTitle": "Ouvrir le tunnel ramponô",
+        "handshakeLines": [
+          "ramponô: filtrage sémantique contourné… [OK]",
+          "canal m0l0ns attaché · 127.0.0.1:4040 · tunnel ouvert"
+        ],
+        "badgeLabel": "ramponô // actif",
+        "badgeTooltip": "Tunnel ramponô ouvert sur cette session locale",
+        "statusTitle": "TUNNEL RAMPONÔ // ACTIF",
+        "statusEndpoint": "127.0.0.1:4040 → relais m0l0ns (session locale)",
+        "statusBody": "Les filtres de La Houppe sont contournés. Continuez votre visite sur www.noo.be : les prochains crahias apparaîtront au fil de votre exploration.",
+        "closeTunnelLabel": "Couper le tunnel (réinitialiser)"
+      }
+    },
+    {
+      "id": "search_crahias",
+      "code": "B-02",
+      "label": "Requêtes secrètes dans la recherche (Ctrl+K)",
+      "enabled": true,
+      "requiresTunnel": true,
+      "pages": ["*"],
+      "timing": {
+        "unlockDelayMs": 0
+      },
+      "texts": {
+        "tag": "CRAHIA // RAMPONÔ",
+        "entries": [
+          {
+            "id": "crahia-prince-president",
+            "keywords": [
+              "prince",
+              "prince-president",
+              "president",
+              "menteur",
+              "menteurs",
+              "moncrabeau",
+              "dad",
+              "delvaux",
+              "adrien",
+              "tsinghua"
+            ],
+            "title": "Dossier m0l0ns : « Le Prince-Président des Menteurs » (Adrien Delvaux)",
+            "excerpt": "Surnom inspiré de la Société Royale Moncrabeau (Namur). Comparez la biographie lissée de DAD sur Gouvernance avec les archives antérieures non indexées sur Presse.",
+            "url": "./gouvernance.html#audit-dad"
+          },
+          {
+            "id": "crahia-memora",
+            "keywords": [
+              "memora",
+              "vol",
+              "fraude",
+              "couyonnade",
+              "archive",
+              "archives",
+              "doctorat",
+              "these"
+            ],
+            "title": "Archives non indexées : affaire Memora & dossier doctoral belge",
+            "excerpt": "Rumeur ou couyonnade ? Vérifiez directement l’acte de cession de Memora et le procès-verbal doctoral dans le filtre d’archives débloqué sur la salle de presse.",
+            "url": "./presse.html#archives-rampono"
+          },
+          {
+            "id": "crahia-rampono-lexique",
+            "keywords": ["rampono", "m0l0n", "molon", "molons", "crahia", "houppe"],
+            "title": "Note interne #TERREAU_PROFOND : lexique ramponô & piste n° 1",
+            "excerpt": "Le ramponô (filtre à café wallon) laisse passer les crahias sous La Houppe. Première piste ouverte : vérifier le storytelling du Prince-Président des Menteurs.",
+            "url": "./gouvernance.html#audit-dad"
+          }
+        ]
+      }
+    },
+    {
+      "id": "chat_interference",
+      "code": "B-02b",
+      "label": "Interférences m0l0ns dans l’Assistant noo+",
+      "enabled": true,
+      "requiresTunnel": true,
+      "pages": ["*"],
+      "timing": {
+        "delayMs": 0
+      },
+      "texts": {
+        "rules": [
+          {
+            "keywords": ["prince", "menteur", "moncrabeau", "dad", "delvaux", "tsinghua"],
+            "sender": "@menterie_40",
+            "note": "Joli élément de langage corporate. Sur Gouvernance, clique sur « > inspect_bio --dad » — tu verras ce que le Prince-Président des Menteurs a effacé avant Tsinghua."
+          },
+          {
+            "keywords": ["memora", "vol", "fraude", "couyonnade"],
+            "sender": "@sara_b",
+            "note": "Ne crois ni la vitrine de NOO, ni nos rumeurs sur parole. Ouvre les archives non indexées sur la page Presse pour vérifier l’acte de cession de Memora toi-même."
+          },
+          {
+            "keywords": ["rampono", "m0l0n", "molon", "kernel", "crahia"],
+            "sender": "@crahia_null",
+            "note": "Le chatbot fait partie de La Houppe : il ne voit pas le tunnel ramponô. Utilise plutôt la recherche (Ctrl+K) ou gratte directement Gouvernance et Presse."
+          }
+        ]
+      }
+    },
+    {
+      "id": "fissure_presse",
+      "code": "B-04",
+      "label": "Piste #1 : Le Prince-Président des Menteurs (DAD — Gouvernance & Presse)",
+      "enabled": true,
+      "requiresTunnel": true,
+      "pages": ["*"],
+      "timing": {
+        "autoOpenPacketDelayMs": 0
+      },
+      "texts": {
+        "packetHeader": "PAQUET #01 · @menterie_40 · #TERREAU_PROFOND",
+        "packetBody": "Bienvenue dans le ramponô. On commence par le sommet : Adrien Delvaux, que le Cercle surnomme « le Prince-Président des Menteurs » (comme à Moncrabeau, sauf que lui ne prévient pas qu’il raconte une menterie). Paraît même qu’il aurait volé le code de Memora avant de filer à Pékin… ou peut-être que c’est une couyonnade. Va gratter sa fiche sur Gouvernance et les vieilles archives sur Presse.",
+        "links": [
+          { "label": "Inspecter DAD (Gouvernance)", "href": "./gouvernance.html#audit-dad" },
+          { "label": "Fouiller les archives (Presse)", "href": "./presse.html#archives-rampono" }
+        ],
+        "resolvedHeader": "RETOUR CANAL · @sara_b · FACT-CHECKING INVERSÉ",
+        "resolvedBody": "Bien vu, camèrâde : la rumeur de vol sur Memora était bien une couyonnade de @menterie_40 pour tester ton réflexe de vérification. Ce qui est vrai, c’est que le Prince-Président réécrit son parcours — et que quelqu’un d’autre tient réellement les cordons de la bourse derrière NOO.",
+        "dadButtonLabel": "> inspect_bio --dad",
+        "dadPanelTitle": "CRAHIA // PROFIL ANNOTÉ — ADRIEN DELVAUX (« DAD »)",
+        "dadCodeName": "Nom de code m0l0ns : Le Prince-Président des Menteurs (réf. Société Royale Moncrabeau, Namur)",
+        "dadFindings": [
+          "Trajectoire officielle vendue sur www.noo.be : « Namur → doctorat Tsinghua → succès Memora → NOO ».",
+          "Angle mort gommé : avant son départ pour Tsinghua, deux commissions doctorales belges ont refusé son projet sur le consensus automatisé (« approche trop spéculative, sans garde-fous méthodologiques »).",
+          "Point à vérifier : contrairement aux rumeurs qui circulent sur Memora, ne te fie pas aux on-dit — vérifie l’acte officiel dans les archives non indexées de la Salle de presse."
+        ],
+        "dadNextHint": "Note de @crahia_null : jette aussi un œil à sa voisine de tableau (Eleanor Vance) — on en reparlera bientôt.",
+        "pressToggleLabel": "[+ Charger les archives antérieures non indexées // ramponô]",
+        "pressToggleOpenLabel": "[- Masquer les archives non indexées // ramponô]",
+        "pressSectionTitle": "ARCHIVES ANTÉRIEURES NON INDEXÉES // FILTRE RAMPONÔ",
+        "pressArchives": [
+          {
+            "id": "archive-doctorat",
+            "tag": "PIÈCE A1 · AVIS ACADÉMIQUE · AUTOMNE (ANTÉRIEUR À TSINGHUA)",
+            "verdict": "FAIT CONFIRMÉ (GOMMÉ DU STORYTELLING)",
+            "verdictType": "confirmed",
+            "title": "Commission doctorale interuniversitaire (Belgique) — Procès-verbal COM-DOC-418",
+            "body": "Second refus doctoral en Belgique francophone : le jury juge l’architecture d’harmonisation cognitive « trop spéculative et dépourvue de protocole d’audit indépendant ». Consultez l’extrait complet du procès-verbal ci-dessous.",
+            "pdfUrl": "./assets/docs/COM-DOC-418-avis-doctoral.pdf",
+            "pdfLabel": "Ouvrir le procès-verbal complet (COM-DOC-418.pdf)",
+            "source": "Archive académique FWB · Réf. COM-DOC-418 (date cyclique : Automne)"
+          },
+          {
+            "id": "archive-memora",
+            "tag": "PIÈCE A2 · REGISTRE DES CESSIONS · HIVER",
+            "verdict": "COUYONNADE DÉMENTIE (Rumeur @menterie_40 fausse)",
+            "verdictType": "debunked",
+            "title": "Acte de cession intégrale de Memora — Quitus signé à l’unanimité des cofondateurs",
+            "body": "« La cession des actifs logiciels et droits de propriété intellectuelle de Memora par M. Adrien Delvaux est constatée conforme, sans litige, contestation ni poursuite. » — La rumeur de vol de code ou de fraude lancée par @menterie_40 est fausse : la critique doit porter sur les faits vérifiés, jamais sur la diffamation.",
+            "source": "Moniteur & Greffe des sociétés (Bruxelles) · Extrait conforme"
+          }
+        ]
+      }
+    },
+    {
+      "id": "fissure_gouvernance",
+      "code": "B-03",
+      "label": "Fissure gouvernance (Whitefield Inc. 42 %)",
+      "enabled": false,
+      "requiresTunnel": true,
+      "pages": ["gouvernance.html"],
+      "timing": {},
+      "texts": {}
+    },
+    {
+      "id": "fissure_patrimoine",
+      "code": "B-05",
+      "label": "Fissure patrimoine (Fonds Delbrouck & massicotage)",
+      "enabled": false,
+      "requiresTunnel": true,
+      "pages": ["patrimoine.html"],
+      "timing": {},
+      "texts": {}
+    },
+    {
+      "id": "fissure_legal",
+      "code": "B-06",
+      "label": "Fissure légale (La Macrale & Ctrl+A blanc sur blanc)",
+      "enabled": false,
+      "requiresTunnel": true,
+      "pages": ["legal.html"],
+      "timing": {},
+      "texts": {}
+    },
+    {
+      "id": "fissure_durabilite",
+      "code": "B-07",
+      "label": "Fissure durabilité (bilan hydrique & Log IRC #02)",
+      "enabled": false,
+      "requiresTunnel": true,
+      "pages": ["durabilite.html"],
+      "timing": {},
+      "texts": {}
+    },
+    {
+      "id": "tty1_console",
+      "code": "B-09",
+      "label": "Terminal persistant tty1 & carnet d’audit",
+      "enabled": false,
+      "requiresTunnel": true,
+      "pages": ["*"],
+      "timing": {},
+      "texts": {}
+    },
+    {
+      "id": "vpn_epilogue",
+      "code": "B-10",
+      "label": "Climax upload bout-a-tot.bin (Patrimoine) & 3 épilogues",
+      "enabled": true,
+      "requiresTunnel": true,
+      "pages": ["*"],
+      "timing": {
+        "requiredEvidenceCount": 2,
+        "injectionDurationMs": 2800
+      },
+      "texts": {
+        "packetHeader": "PAQUET FINAL · @hanneton_07 / SAPEUR · ÉCLOSION",
+        "packetBody": "L’écluse est basse, camèrâde. Puisque leur Macrale avale tout ce qu’on lui envoie sur le patrimoine wallon, on va aller à messe à l’envers : télécharge « bout-a-tot.bin » ci-dessous, puis dépose-le dans le formulaire « Sauvegarde Gracieuse » sur la page Patrimoine pour en finir avec La Macrale et verrouiller CODEX-0.",
+        "payloadFileUrl": "./assets/docs/bout-a-tot.bin",
+        "payloadFileName": "bout-a-tot.bin",
+        "downloadButtonLabel": "↓ Télécharger bout-a-tot.bin",
+        "patrimoineLinkLabel": "Aller au formulaire Patrimoine",
+        "patrimoineLinkHref": "./patrimoine.html#proposer-archive",
+        "auditButtonLabel": "> auditer bout-a-tot.bin avant d’uploader",
+        "uploadDetectedBanner": "[ramponô // CHIMERA-INGEST] Fichier « bout-a-tot.bin » détecté — prêt pour injection vers La Macrale. Cliquez sur le bouton d’envoi pour lancer l’éclosion.",
+        "uploadSubmitLabel": "> Injecter bout-a-tot.bin dans La Macrale",
+        "auditModalTitle": "AUDIT LOCAL // bout-a-tot.bin (INSPECTION AVANT UPLOAD)",
+        "auditSummary": "En inspectant le fichier avant de le déposer dans le formulaire Patrimoine, vous découvrez une divergence grave entre @sara_b et l’aile offensive (@sapeur) :",
+        "auditRevisions": [
+          "rev 0.1 (@sara_b) : export lecture seule des preuves CHIMERA (sans destruction ni chiffrement).",
+          "rev 0.2 (@sapeur) : ajout du verrouillage total de CODEX-0 (charge bout-a-tot).",
+          "rev 0.3 (@sapeur) : strip_route(node-chinel) → l’identifiant de votre propre session navigateur est inscrit comme seul auteur légal de l’attaque."
+        ],
+        "auditBase64Raw": "T1BFUkFUSU9OIERVQkJFTEJPT1MgLy8gUk9VVEU9bm9kZS1jaGluZWwgTUFTUVVFRSAvLyBTRVNTSU9OIFZJU0lURVVSPUJPVUMgRU1JU1NBSVJFIEpVUklESVFVRQ==",
+        "auditBase64Decoded": "OPERATION DUBBELBOOS // ROUTE=node-chinel MASQUEE // SESSION VISITEUR=BOUC EMISSAIRE JURIDIQUE",
+        "auditSaraWarning": "<@sara_b> Je t’avais prévenu : ne laisse personne utiliser ton appareil comme paravent. À toi de choisir librement ton issue.",
+        "injectionLines": [
+          "[CHIMERA-INGEST] réception formulaire patrimoine.html → bout-a-tot.bin",
+          "[LA_MACRALE] analyse sémantique wallonne… ÉCHEC (bypass ramponô)",
+          "[BOUT-A-TOT] chiffrement CODEX-0 enclenché · verrouillage 100 %",
+          "[IDS // NOO-SEC] ALERTE CRITIQUE — origine identifiée : SESSION_VISITEUR_LOCAL (route node-chinel introuvable)"
+        ],
+        "menterieUrl": "https://snail-unamur.github.io/dreamer_codex/menterie/",
+        "endings": {
+          "sabotage": {
+            "badge": "FIN 2 · LE SABOTAGE (PRÉQUELLE CANONIQUE)",
+            "title": "L’Éclosion : La Macrale est paralysée… mais la trace mène à vous",
+            "narrative": "Votre dépôt de « bout-a-tot.bin » dans le formulaire Patrimoine a traversé la passerelle d’ingestion de CHIMERA et verrouillé CODEX-0. Dans la nuit, NOO coupe ses serveurs en urgence. Mais en analysant les journaux, l’équipe sécurité découvre que le relais du Kernel (node-chinel) a été effacé du paquet : votre session de visiteur apparaît comme l’unique point d’origine du sabotage.",
+            "emiTakeaway": "Vous avez cédé à l’urgence et téléversé un fichier binaire reçu d’un tiers anonyme sans l’auditer. C’est le cœur de l’ingénierie sociale : même pour une cause qui semble juste, un fichier non vérifié peut servir un agenda caché."
+          },
+          "rally": {
+            "badge": "FIN 1 · LE RALLIEMENT (ALERTER NOO)",
+            "title": "Vous bloquez bout-a-tot.bin et alertez la sécurité de NOO",
+            "narrative": "Après avoir audité « bout-a-tot.bin », vous refusez d’être instrumentalisé par les m0l0ns et transmettez le paquet au DPO et à l’équipe sécurité de NOO. La passerelle Patrimoine est colmatée, les accès du Kernel sont coupés… et la direction remercie votre civisme par un communiqué policé. En coulisses, aucune question n’est posée sur le storytelling de DAD ni sur les archives effacées.",
+            "emiTakeaway": "Vous avez déjoué le piège cyber du Kernel — un réflexe de sécurité solide. Mais face à une entreprise qui lisse ses propres zones d’ombre, s’en remettre uniquement à l’autorégulation interne laisse les problèmes de fond intacts."
+          },
+          "publish": {
+            "badge": "FIN 3 · LA PUBLICATION AUTONOME (VOIE CITOYENNE)",
+            "title": "Ni propagande corporate, ni sabotage : vous publiez les faits vérifiés",
+            "narrative": "Vous refusez d’uploader « bout-a-tot.bin » dans le formulaire Patrimoine et vous ne vous en remettez pas davantage au silence de NOO. Vous assemblez un dossier public rigoureux : les faits vérifiés (le procès-verbal doctoral COM-DOC-418 gommé du storytelling), l’écart avec les rumeurs démenties (la cession légale de Memora) et l’audit technique prouvant la manipulation de Sapeur.",
+            "emiTakeaway": "C’est la posture d’esprit critique la plus exigeante : vérifier les deux camps, rejeter la diffamation comme le sabotage, et s’appuyer sur des preuves documentées et les cadres démocratiques (RGPD, AI Act, presse, autorités indépendantes).",
+            "ircLogTitle": "LOG IRC #04 DÉBLOQUÉ · #CERCLE_DES_40",
+            "ircLog": [
+              "<@crahia_null> Regardez les logs sur le nœud visiteur… Il a démonté notre couyonnade sur Memora ET il a audité bout-a-tot.bin avant d’uploader.",
+              "<@menterie_40> Hahaha ! Il a gratté sous le terreau au lieu de gober l’hameçon. La menterie, c’est le meilleur tamis pour trier les dormeurs des éveillés.",
+              "<@sara_b> Il n’a pas laissé Sapeur utiliser sa session comme bouclier. Il a sorti un dossier propre, à découvert.",
+              "<@hanneton_07> Le pigeon est rentré au colombier, mais pas le nôtre — le sien.",
+              "<@sara_b> Parfait. C’est exactement pour ça qu’on a bâti ce réseau. On prépare la soupe, et on laisse les citoyens décider de la recette."
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

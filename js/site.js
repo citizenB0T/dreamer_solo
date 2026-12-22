@@ -4,6 +4,7 @@
 
 import { initAmbientAudio, unlockAmbientAudio } from './ambientAudio.js';
 import { initChatWidget } from './chatWidget.js';
+import { initKernelEngine, searchKernelCrahias } from './kernelEngine.js';
 import { SEARCH_SUGGESTIONS, searchSite } from './searchIndex.js';
 
 const DEMO_SCENARIOS = {
@@ -127,6 +128,7 @@ function initCookieBanner() {
       }
       banner.hidden = true;
       unlockAmbientAudio();
+      window.dispatchEvent(new CustomEvent('noo:cookie-dismissed'));
     });
   });
 }
@@ -303,7 +305,8 @@ function initSiteSearch() {
       return;
     }
 
-    const results = searchSite(trimmed);
+    const kernelHits = searchKernelCrahias(trimmed);
+    const results = [...kernelHits, ...searchSite(trimmed)];
     if (!results.length) {
       body.innerHTML = `
         <div style="padding:1.25rem 0.5rem;text-align:center;color:var(--noo-muted);font-size:0.92rem;">
@@ -322,7 +325,7 @@ function initSiteSearch() {
         ${results
           .map(
             (item, idx) => `
-            <a class="search-result-item" href="${escapeHtml(item.url)}" data-result-idx="${idx}">
+            <a class="search-result-item${item.isKernelCrahia ? ' is-crahia' : ''}" href="${escapeHtml(item.url)}" data-result-idx="${idx}">
               <div class="search-result-meta">${escapeHtml(item.page)}</div>
               <div class="search-result-title">${highlightMatch(item.title, trimmed)}</div>
               <div class="search-result-excerpt">${highlightMatch(item.excerpt, trimmed)}</div>
@@ -561,4 +564,5 @@ document.addEventListener('DOMContentLoaded', () => {
   initAmbientAudio();
   initChatWidget();
   initSoftNavigation();
+  initKernelEngine();
 });

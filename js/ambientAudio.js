@@ -183,6 +183,66 @@ function createToneEngine(Tone) {
       return true;
     },
 
+    glitch() {
+      if (!master) return;
+      try {
+        const now = Tone.now();
+        // Micro-hachure sur la nappe (effet perte de paquets / injection flux)
+        master.gain.cancelScheduledValues(now);
+        master.gain.setValueAtTime(0.55, now);
+        master.gain.linearRampToValueAtTime(0.05, now + 0.045);
+        master.gain.setValueAtTime(0.46, now + 0.13);
+        master.gain.linearRampToValueAtTime(0.03, now + 0.19);
+        master.gain.setValueAtTime(0.38, now + 0.31);
+        master.gain.linearRampToValueAtTime(0.07, now + 0.38);
+        master.gain.linearRampToValueAtTime(0.55, now + 0.68);
+
+        // Léger décrochage de hauteur puis retour à la justesse
+        if (padSynth) {
+          padSynth.set({ detune: -44 });
+          window.setTimeout(() => padSynth?.set({ detune: 28 }), 160);
+          window.setTimeout(() => padSynth?.set({ detune: -14 }), 340);
+          window.setTimeout(() => padSynth?.set({ detune: 0 }), 540);
+        }
+
+        // Deux micro-crépitements numériques filtrés + impulsion grave feutrée
+        const glitchFilter = new Tone.Filter({
+          type: 'bandpass',
+          frequency: 1950,
+          Q: 2.6,
+        }).toDestination();
+        const glitchGain = new Tone.Gain(0.0001).connect(glitchFilter);
+        const noise = new Tone.Noise('white').connect(glitchGain);
+        noise.start(now);
+        glitchGain.gain.setValueAtTime(0.11, now + 0.02);
+        glitchGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.08);
+        glitchGain.gain.setValueAtTime(0.09, now + 0.19);
+        glitchGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.25);
+        noise.stop(now + 0.32);
+
+        const sub = new Tone.Synth({
+          oscillator: { type: 'sawtooth' },
+          envelope: { attack: 0.005, decay: 0.09, sustain: 0, release: 0.08 },
+          volume: -22,
+        }).connect(glitchFilter);
+        sub.triggerAttackRelease('F#2', 0.09, now + 0.02, 0.7);
+        sub.triggerAttackRelease('C2', 0.11, now + 0.2, 0.65);
+
+        window.setTimeout(() => {
+          try {
+            noise.dispose();
+            sub.dispose();
+            glitchGain.dispose();
+            glitchFilter.dispose();
+          } catch {
+            /* noop */
+          }
+        }, 900);
+      } catch {
+        // Ignore transient Tone glitch error
+      }
+    },
+
     stop() {
       if (chordTimer !== null) {
         window.clearInterval(chordTimer);
@@ -349,6 +409,75 @@ function createNativeFallbackEngine() {
       return true;
     },
 
+    glitch() {
+      if (!ctx || !master || ctx.state !== 'running') return;
+      try {
+        const now = ctx.currentTime;
+        // Micro-hachure sur le gain principal
+        master.gain.cancelScheduledValues(now);
+        master.gain.setValueAtTime(0.45, now);
+        master.gain.linearRampToValueAtTime(0.05, now + 0.045);
+        master.gain.setValueAtTime(0.38, now + 0.13);
+        master.gain.linearRampToValueAtTime(0.03, now + 0.19);
+        master.gain.setValueAtTime(0.32, now + 0.31);
+        master.gain.linearRampToValueAtTime(0.06, now + 0.38);
+        master.gain.linearRampToValueAtTime(0.45, now + 0.68);
+
+        // Balayage brusque du filtre passe-bas
+        if (filter) {
+          filter.frequency.cancelScheduledValues(now);
+          filter.frequency.setValueAtTime(2400, now + 0.02);
+          filter.frequency.exponentialRampToValueAtTime(240, now + 0.22);
+          filter.frequency.exponentialRampToValueAtTime(760, now + 0.65);
+        }
+
+        // Deux courtes trames de bruit filtré (craquement numérique sobre)
+        const bufferSize = Math.floor(ctx.sampleRate * 0.28);
+        const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const data = noiseBuffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i += 1) {
+          data[i] = (Math.random() * 2 - 1) * 0.6;
+        }
+        const noise = ctx.createBufferSource();
+        noise.buffer = noiseBuffer;
+
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(1900, now);
+        bp.Q.setValueAtTime(2.4, now);
+
+        const ng = ctx.createGain();
+        ng.gain.setValueAtTime(0.0001, now);
+        ng.gain.setValueAtTime(0.11, now + 0.02);
+        ng.gain.exponentialRampToValueAtTime(0.0001, now + 0.08);
+        ng.gain.setValueAtTime(0.09, now + 0.19);
+        ng.gain.exponentialRampToValueAtTime(0.0001, now + 0.26);
+
+        noise.connect(bp);
+        bp.connect(ng);
+        ng.connect(ctx.destination);
+        noise.start(now);
+        noise.stop(now + 0.28);
+
+        // Micro-impulsion grave
+        const sub = ctx.createOscillator();
+        const sg = ctx.createGain();
+        sub.type = 'sawtooth';
+        sub.frequency.setValueAtTime(92, now + 0.02);
+        sub.frequency.setValueAtTime(65, now + 0.2);
+        sg.gain.setValueAtTime(0.0001, now);
+        sg.gain.linearRampToValueAtTime(0.07, now + 0.03);
+        sg.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
+        sub.connect(bp);
+        bp.connect(sg);
+        sg.connect(ctx.destination);
+        sub.start(now + 0.02);
+        sub.stop(now + 0.3);
+      } catch {
+        // Ignore transient native glitch error
+      }
+    },
+
     stop() {
       if (chordTimer !== null) {
         window.clearInterval(chordTimer);
@@ -387,10 +516,89 @@ function createNativeFallbackEngine() {
 }
 
 let triggerAudioUnlockFn = null;
+let triggerSyntonieGlitchFn = null;
+let triggerTabRecallPingFn = null;
 
 export function unlockAmbientAudio() {
   if (typeof triggerAudioUnlockFn === 'function') {
     triggerAudioUnlockFn();
+  }
+}
+
+/**
+ * Glitch discret sur la syntonie (sonore si active + micro-vacillement sur la pastille)
+ */
+export function playSyntonieGlitch() {
+  if (typeof triggerSyntonieGlitchFn === 'function') {
+    triggerSyntonieGlitchFn();
+  }
+}
+
+/**
+ * Rappel sonore discret unique quand l'utilisateur a changé d'onglet (uniquement si Syntonie est active)
+ */
+export function playTabRecallPing() {
+  if (typeof triggerTabRecallPingFn === 'function') {
+    triggerTabRecallPingFn();
+  }
+}
+
+/**
+ * Micro-signal discret de handshake tunnel (2 impulsions feutrées, sans couper Syntonie α)
+ */
+export function playTunnelSignal() {
+  if (typeof window === 'undefined') return;
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const run = () => {
+      const now = ctx.currentTime;
+      const master = ctx.createGain();
+      master.gain.setValueAtTime(0.0001, now);
+      master.connect(ctx.destination);
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(1100, now);
+      filter.connect(master);
+
+      const tones = [
+        { freq: 392.0, start: 0.02, dur: 0.14, peak: 0.14 },
+        { freq: 523.25, start: 0.19, dur: 0.28, peak: 0.12 },
+      ];
+
+      tones.forEach(({ freq, start, dur, peak }) => {
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, now + start);
+        g.gain.setValueAtTime(0.0001, now + start);
+        g.gain.linearRampToValueAtTime(peak, now + start + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + start + dur);
+        osc.connect(g);
+        g.connect(filter);
+        osc.start(now + start);
+        osc.stop(now + start + dur + 0.03);
+      });
+
+      master.gain.linearRampToValueAtTime(0.75, now + 0.03);
+      window.setTimeout(() => {
+        try {
+          ctx.close();
+        } catch {
+          /* noop */
+        }
+      }, 700);
+    };
+
+    if (ctx.state === 'suspended') {
+      ctx.resume().then(run).catch(() => {});
+    } else {
+      run();
+    }
+  } catch {
+    // Ignorer silencieusement si l'audio est indisponible
   }
 }
 
@@ -552,6 +760,67 @@ export function initAmbientAudio() {
   triggerAudioUnlockFn = () => {
     if (userMuted || active || starting) return;
     startAudioNow({ fromManualToggle: false });
+  };
+
+  triggerSyntonieGlitchFn = () => {
+    if (active && engine && typeof engine.glitch === 'function') {
+      engine.glitch();
+    }
+    buttons.forEach((btn) => {
+      btn.classList.add('is-glitching');
+      const label = btn.querySelector('.audio-toggle-label');
+      if (label && active) {
+        label.textContent = 'Synton¡e //';
+      }
+    });
+    window.setTimeout(() => {
+      buttons.forEach((btn) => btn.classList.remove('is-glitching'));
+      syncButtons();
+    }, 680);
+  };
+
+  triggerTabRecallPingFn = () => {
+    if (!active) return;
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      if (ctx.state !== 'running') {
+        ctx.resume().catch(() => {});
+      }
+      const now = ctx.currentTime;
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(1400, now);
+      filter.connect(ctx.destination);
+
+      const notes = [
+        { freq: 659.25, start: 0.02, dur: 0.16, peak: 0.085 },
+        { freq: 493.88, start: 0.22, dur: 0.28, peak: 0.075 },
+      ];
+      notes.forEach(({ freq, start, dur, peak }) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + start);
+        gain.gain.setValueAtTime(0.0001, now + start);
+        gain.gain.linearRampToValueAtTime(peak, now + start + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + start + dur);
+        osc.connect(gain);
+        gain.connect(filter);
+        osc.start(now + start);
+        osc.stop(now + start + dur + 0.04);
+      });
+      window.setTimeout(() => {
+        try {
+          ctx.close();
+        } catch {
+          /* noop */
+        }
+      }, 650);
+    } catch {
+      // Ignorer silencieusement
+    }
   };
 
   if (!userMuted && AMBIENT_CONFIG.defaultEnabled) {

@@ -171,6 +171,7 @@
                 <form
                   class="form-grid"
                   data-local-form
+                  data-patrimoine-upload-form
                   data-success-message="Merci pour votre proposition ! Sophie De Clercq (Initiative Patrimoine, Namur) étudiera votre dossier et vous recontactera sous 5 jours ouvrables."
                 >
                   <div class="form-row-2">
@@ -195,6 +196,11 @@
                   <div class="field">
                     <label for="pat-desc">Description brève (commune, thème, volume estimé)</label>
                     <textarea id="pat-desc" required placeholder="Ex. Quelques carnets de chansons wallonnes conservés en famille à Jambes..."></textarea>
+                  </div>
+                  <div class="field">
+                    <label for="pat-file">Joindre un extrait numérique ou un inventaire (optionnel)</label>
+                    <input id="pat-file" name="archiveFile" type="file" class="file-input-corporate" />
+                    <span class="field-help">Formats acceptés : PDF, images, audio ou archives numériques (traitement local sécurisé).</span>
                   </div>
                   <button type="submit" class="btn-primary">Envoyer ma proposition de sauvegarde</button>
                 </form>

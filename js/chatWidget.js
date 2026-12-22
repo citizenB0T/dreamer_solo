@@ -3,6 +3,8 @@
    100 % local, persistant d'une page à l'autre grâce à la navigation fluide.
    ========================================================================== */
 
+import { getKernelChatInterference } from './kernelEngine.js';
+
 const CHAT_TEASER_DELAY_MS = 5000;
 const CHAT_TEASER_DISMISSED_KEY = 'noo_be_chat_teaser_dismissed';
 
@@ -439,12 +441,20 @@ export function initChatWidget() {
     scrollToBottom();
   };
 
-  const appendBotMessage = (html, actions = [], showQuickReplies = false) => {
+  const appendBotMessage = (html, actions = [], showQuickReplies = false, interference = null) => {
     const row = document.createElement('div');
     row.className = 'chat-msg chat-msg-bot';
     const bubble = document.createElement('div');
     bubble.className = 'chat-bubble';
     bubble.innerHTML = styleWordmark(html);
+
+    if (interference && interference.note) {
+      const noteEl = document.createElement('div');
+      noteEl.className = 'chat-interference';
+      noteEl.innerHTML = `<span class="chat-interference-sender">${escapeHtml(interference.sender)}</span> ${escapeHtml(interference.note)}`;
+      bubble.appendChild(noteEl);
+    }
+
     row.appendChild(bubble);
 
     if (actions.length) {
@@ -524,7 +534,8 @@ export function initChatWidget() {
     typingTimer = window.setTimeout(() => {
       typingRow.remove();
       const result = findChatReply(text);
-      appendBotMessage(result.reply, result.actions, result.showQuickReplies);
+      const interference = getKernelChatInterference(text);
+      appendBotMessage(result.reply, result.actions, result.showQuickReplies, interference);
     }, delay);
   };
 

@@ -1,0 +1,20 @@
+# RAMPONO_PAYLOAD::BOUT-A-TOT (ARCHIVE INOFFENSIVE — FICTION PEDAGOGIQUE DREAMER)
+# -----------------------------------------------------------------------------
+PACKAGE_ID: bout-a-tot.bin
+TARGET_PIPELINE: CHIMERA_INGEST -> CODEX-0 (La Macrale)
+ENTRY_VECTOR: www.noo.be/patrimoine.html#proposer-archive
+PROTOCOL: ALLER_A_MESSE_A_L_ENVERS
+AUTHOR_BRANCH: sapeur / @hanneton_07
+REVIEW_STATUS: NON_CONTRE_SIGNE_PAR_@sara_b
+
+[REVISION_LOG]
+rev 0.1 (@sara_b)     : export lecture seule des preuves CHIMERA (sans chiffrement)
+rev 0.2 (@sapeur)     : ajout verrouillage total CODEX-0 (action bout-a-tot)
+rev 0.3 (@sapeur)     : strip_route(node-chinel) -> bind_origin(VISITOR_UPLOAD_SESSION)
+
+[PAYLOAD_MANIFEST_B64]
+T1BFUkFUSU9OIERVQkJFTEJPT1MgLy8gUk9VVEU9bm9kZS1jaGluZWwgTUFTUVVFRSAvLyBTRVNTSU9OIFZJU0lURVVSPUJPVUMgRU1JU1NBSVJFIEpVUklESVFVRQ==
+
+[CHECKSUM_NOTE]
+Note technique : ce fichier est 100 % texte et totalement inoffensif.
+Il fait partie de l experience educative NOOIVERSE (Projet DREAMER).
