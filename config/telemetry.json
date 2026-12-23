@@ -33,6 +33,22 @@
     "returnNoteBeforeTunnel": "> T’ès rivnou — nos-èstîs co chal.",
     "returnNoteTunnelActive": "> ramponô: retour détecté — t’ès rivnou, camèrâde."
   },
+  "exitGuard": {
+    "enabled": true,
+    "enableExitIntent": true,
+    "enableBeforeUnload": true,
+    "cooldownMs": 45000,
+    "maxPromptsPerSession": 2,
+    "minActiveBeforeExitIntentMs": 2500,
+    "kicker": "CANAL_M0L0N // SORTIE DÉTECTÉE",
+    "title": "T’ès djà èvôye, camèrâde ?",
+    "introBeforeTunnel": "Tu refermes déjà la porte avant même d’ouvrir le ramponô ? Dis-nous franchement pourquoi tu quittes :",
+    "introTunnelOpen": "On dirait que tu t’apprêtes à fermer l’onglet alors que la piste est encore chaude. Qu’est-ce qui te fait partir ?",
+    "introAfterCancel": "T’as hésité sur la croix de l’onglet… Avant de partir, dis-nous ce qui t’arrête :",
+    "freeInputPlaceholder": "Ou dis-nous en deux mots pourquoi tu pars…",
+    "freeInputSubmit": "Envoyer",
+    "leaveConfirmedNote": "<@hanneton_07> Reçu. L’écluse est libre : tu peux fermer l’onglet tranquillement sans nouvelle alerte."
+  },
   "intrusions": [
     {
       "id": "cookie_tunnel",

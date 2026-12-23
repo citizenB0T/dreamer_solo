@@ -52,6 +52,26 @@ export const DEFAULT_TELEMETRY_CONFIG = {
     returnNoteBeforeTunnel: '> T’ès rivnou — nos-èstîs co chal.',
     returnNoteTunnelActive: '> ramponô: retour détecté — t’ès rivnou, camèrâde.',
   },
+  exitGuard: {
+    enabled: true,
+    enableExitIntent: true,
+    enableBeforeUnload: true,
+    cooldownMs: 45000,
+    maxPromptsPerSession: 2,
+    minActiveBeforeExitIntentMs: 2500,
+    kicker: 'CANAL_M0L0N // SORTIE DÉTECTÉE',
+    title: 'T’ès djà èvôye, camèrâde ?',
+    introBeforeTunnel:
+      'Tu refermes déjà la porte avant même d’ouvrir le ramponô ? Dis-nous franchement pourquoi tu quittes :',
+    introTunnelOpen:
+      'On dirait que tu t’apprêtes à fermer l’onglet alors que la piste est encore chaude. Qu’est-ce qui te fait partir ?',
+    introAfterCancel:
+      'T’as hésité sur la croix de l’onglet… Avant de partir, dis-nous ce qui t’arrête :',
+    freeInputPlaceholder: 'Ou dis-nous en deux mots pourquoi tu pars…',
+    freeInputSubmit: 'Envoyer',
+    leaveConfirmedNote:
+      '<@hanneton_07> Reçu. L’écluse est libre : tu peux fermer l’onglet tranquillement sans nouvelle alerte.',
+  },
   intrusions: [
     {
       id: 'cookie_tunnel',
@@ -136,7 +156,48 @@ export function mergeTelemetryConfig(base, override) {
       ...base.tabRecall,
       ...(override.tabRecall || {}),
     },
+    exitGuard: {
+      ...base.exitGuard,
+      ...(override.exitGuard || {}),
+    },
     intrusions: Array.isArray(override.intrusions) ? override.intrusions : base.intrusions,
+  };
+}
+
+export function buildExitGuidance({ tunnelOpen = false, evidenceSet = new Set() } = {}) {
+  if (!tunnelOpen) {
+    return {
+      sender: '@sara_b',
+      message:
+        'Pas de souci : tout commence en bas de l’écran sur le bandeau cookies détourné. Clique sur « > ./rampono --open » pour ouvrir le canal et accéder à la première piste.',
+      actionLabel: '> Ouvrir le tunnel ramponô',
+      actionType: 'open_tunnel',
+    };
+  }
+  if (!evidenceSet.has('dad_bio')) {
+    return {
+      sender: '@sara_b',
+      message:
+        'Première étape : rends-toi sur Gouvernance et clique sur le bouton « > inspect_bio --dad » sous la fiche d’Adrien Delvaux pour voir ce qui manque à son parcours officiel.',
+      actionLabel: '→ Aller sur Gouvernance (DAD)',
+      href: './gouvernance.html#audit-dad',
+    };
+  }
+  if (!evidenceSet.has('press_archives')) {
+    return {
+      sender: '@sara_b',
+      message:
+        'Il te reste à vérifier la rumeur sur Memora et le dossier doctoral : va sur Presse et clique sur « [+ Charger les archives antérieures non indexées // ramponô] ».',
+      actionLabel: '→ Aller sur Presse (Archives)',
+      href: './presse.html#archives-rampono',
+    };
+  }
+  return {
+    sender: '@sara_b',
+    message:
+      'Tu es arrivé au point décisif ! Ouvre le panneau « ramponô // actif » en bas à gauche pour télécharger ou auditer « bout-a-tot.bin », puis choisis ton épilogue.',
+    actionLabel: '→ Ouvrir le Paquet final (ramponô)',
+    actionType: 'open_climax',
   };
 }
 
@@ -882,6 +943,290 @@ function setupTabRecall(config) {
   });
 }
 
+function setupExitGuard(config) {
+  const guard = config?.exitGuard || DEFAULT_TELEMETRY_CONFIG.exitGuard;
+  if (!guard.enabled) return;
+
+  let allowSilentExit = false;
+  let promptCount = 0;
+  let lastPromptAt = 0;
+  let armedAt = Date.now();
+  let cancelDetectTimer = null;
+
+  const isEligible = () => {
+    if (allowSilentExit) return false;
+    if (!hijackedBannerShown && !tunnelIsOpen) return false;
+    if (document.getElementById('epilogue-curtain-dialog')?.open) return false;
+    return true;
+  };
+
+  const openExitDialog = (source = 'exit_intent') => {
+    if (!isEligible()) return;
+    if (document.getElementById('rampono-exit-dialog')?.open) return;
+
+    const maxPrompts = Math.max(1, Number(guard.maxPromptsPerSession) || 2);
+    const cooldownMs = Math.max(5000, Number(guard.cooldownMs) || 45000);
+    const now = Date.now();
+
+    if (source === 'exit_intent') {
+      if (promptCount >= maxPrompts) return;
+      if (lastPromptAt && now - lastPromptAt < cooldownMs) return;
+      if (document.querySelector('dialog[open]')) return;
+    }
+
+    promptCount += 1;
+    lastPromptAt = now;
+
+    document.getElementById('rampono-exit-dialog')?.remove();
+
+    const intro =
+      source === 'beforeunload_cancel'
+        ? guard.introAfterCancel ||
+          'T’as hésité sur la croix de l’onglet… Avant de partir, dis-nous ce qui t’arrête :'
+        : tunnelIsOpen
+          ? guard.introTunnelOpen ||
+            'On dirait que tu t’apprêtes à fermer l’onglet alors que la piste est encore chaude. Qu’est-ce qui te fait partir ?'
+          : guard.introBeforeTunnel ||
+            'Tu refermes déjà la porte avant même d’ouvrir le ramponô ? Dis-nous franchement pourquoi tu quittes :';
+
+    const dialog = document.createElement('dialog');
+    dialog.id = 'rampono-exit-dialog';
+    dialog.className = 'rampono-exit-dialog';
+    dialog.setAttribute('aria-labelledby', 'rampono-exit-title');
+    dialog.innerHTML = `
+      <div class="climax-dialog-head">
+        <div>
+          <div class="climax-dialog-kicker">${escapeHtml(guard.kicker || 'CANAL_M0L0N // SORTIE DÉTECTÉE')}</div>
+          <h2 id="rampono-exit-title" class="climax-dialog-title">${escapeHtml(guard.title || 'T’ès djà èvôye, camèrâde ?')}</h2>
+        </div>
+        <button type="button" class="climax-close-btn" data-exit-close aria-label="Fermer">×</button>
+      </div>
+      <div class="rampono-exit-body">
+        <p class="climax-lead">${escapeHtml(intro)}</p>
+        <div class="rampono-exit-options">
+          <button type="button" class="rampono-exit-opt" data-exit-reason="stuck">
+            <span>Je ne sais pas quoi faire / je suis bloqué</span>
+            <span class="rampono-exit-opt-tag">[indice]</span>
+          </button>
+          <button type="button" class="rampono-exit-opt" data-exit-reason="long">
+            <span>Je trouve ça trop long / pas le temps</span>
+            <span class="rampono-exit-opt-tag">[raccourci]</span>
+          </button>
+          <button type="button" class="rampono-exit-opt" data-exit-reason="uneasy">
+            <span>Je n’ai pas confiance / ça me met mal à l’aise</span>
+            <span class="rampono-exit-opt-tag">[transparence]</span>
+          </button>
+          <button type="button" class="rampono-exit-opt is-leave" data-exit-reason="leave">
+            <span>Je dois vraiment partir (laisser fermer l’onglet)</span>
+            <span class="rampono-exit-opt-tag">[sortir]</span>
+          </button>
+        </div>
+
+        <form class="rampono-exit-form" data-exit-form>
+          <input
+            type="text"
+            class="rampono-exit-input"
+            data-exit-input
+            placeholder="${escapeHtml(guard.freeInputPlaceholder || 'Ou dis-nous en deux mots pourquoi tu pars…')}"
+            aria-label="Raison de départ"
+            autocomplete="off"
+          />
+          <button type="submit" class="rampono-inline-btn">${escapeHtml(guard.freeInputSubmit || 'Envoyer')}</button>
+        </form>
+
+        <div class="rampono-exit-reply" data-exit-reply role="status" aria-live="polite" hidden></div>
+      </div>
+    `;
+
+    document.body.appendChild(dialog);
+
+    const replyBox = dialog.querySelector('[data-exit-reply]');
+    const close = () => {
+      if (dialog.open) dialog.close();
+      dialog.remove();
+    };
+
+    const recordReason = (reasonText) => {
+      try {
+        window.sessionStorage.setItem('noo_be_kernel_exit_reason_v1', String(reasonText || ''));
+      } catch {
+        // Ignore
+      }
+    };
+
+    const showReply = (html, actionsHtml = '') => {
+      if (!replyBox) return;
+      replyBox.innerHTML = `
+        <div>${html}</div>
+        ${actionsHtml ? `<div class="rampono-exit-reply-actions">${actionsHtml}</div>` : ''}
+      `;
+      replyBox.hidden = false;
+
+      replyBox.querySelector('[data-exit-act-tunnel]')?.addEventListener('click', () => {
+        close();
+        document.querySelector('[data-rampono-open]')?.click();
+      });
+
+      replyBox.querySelector('[data-exit-act-climax]')?.addEventListener('click', () => {
+        close();
+        const card = document.getElementById('rampono-status-card');
+        const toggle = document.querySelector('[data-rampono-toggle]');
+        if (card?.hidden && toggle) toggle.click();
+      });
+
+      replyBox.querySelector('[data-exit-act-reset]')?.addEventListener('click', () => {
+        allowSilentExit = true;
+        resetAllIntrusionsState(config);
+        removeInjectedPageFissures();
+        document.getElementById('rampono-status-widget')?.remove();
+        document.getElementById('rampono-cookie-banner')?.remove();
+        window.dispatchEvent(new CustomEvent('noo:tunnel-closed'));
+        close();
+      });
+
+      replyBox.querySelector('[data-exit-act-allow-leave]')?.addEventListener('click', () => {
+        allowSilentExit = true;
+        close();
+      });
+
+      replyBox.querySelectorAll('a.rampono-packet-link').forEach((lnk) => {
+        lnk.addEventListener('click', () => close());
+      });
+    };
+
+    dialog.querySelector('[data-exit-close]')?.addEventListener('click', close);
+    dialog.addEventListener('click', (e) => {
+      if (e.target === dialog) close();
+    });
+
+    dialog.querySelectorAll('[data-exit-reason]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const reason = btn.dataset.exitReason;
+        recordReason(reason);
+
+        if (reason === 'stuck') {
+          const guide = buildExitGuidance({
+            tunnelOpen: tunnelIsOpen,
+            evidenceSet: readEvidenceSet(),
+          });
+          const actBtn = guide.href
+            ? `<a class="rampono-packet-link" href="${escapeHtml(guide.href)}">${escapeHtml(guide.actionLabel)}</a>`
+            : guide.actionType === 'open_tunnel'
+              ? `<button type="button" class="rampono-inline-btn" data-exit-act-tunnel>${escapeHtml(guide.actionLabel)}</button>`
+              : `<button type="button" class="rampono-inline-btn" data-exit-act-climax>${escapeHtml(guide.actionLabel)}</button>`;
+          showReply(
+            `<strong>&lt;${escapeHtml(guide.sender)}&gt;</strong> ${escapeHtml(guide.message)}`,
+            actBtn
+          );
+          return;
+        }
+
+        if (reason === 'long') {
+          const guide = buildExitGuidance({
+            tunnelOpen: tunnelIsOpen,
+            evidenceSet: readEvidenceSet(),
+          });
+          const quickBtn = guide.href
+            ? `<a class="rampono-packet-link" href="${escapeHtml(guide.href)}">Raccourci : ${escapeHtml(guide.actionLabel)}</a>`
+            : guide.actionType === 'open_tunnel'
+              ? `<button type="button" class="rampono-inline-btn" data-exit-act-tunnel>${escapeHtml(guide.actionLabel)}</button>`
+              : `<button type="button" class="rampono-inline-btn" data-exit-act-climax>${escapeHtml(guide.actionLabel)}</button>`;
+          showReply(
+            '<strong>&lt;@menterie_40&gt;</strong> On te fait gagner du temps, camèrâde : file directement à la pièce clé suivante (2 minutes chrono), ou libère l’onglet si tu dois filer.',
+            `${quickBtn}<button type="button" class="rampono-reset-btn" data-exit-act-allow-leave>Libérer l’onglet pour partir</button>`
+          );
+          return;
+        }
+
+        if (reason === 'uneasy') {
+          showReply(
+            '<strong>&lt;@sara_b&gt;</strong> Un vrai m0l0n ne force jamais personne. Rien ne s’installe sur ton appareil et aucune donnée ne quitte ton navigateur. Tu peux couper le tunnel d’un clic et redevenir simple visiteur.',
+            '<button type="button" class="rampono-inline-btn" data-exit-act-reset>Couper le tunnel &amp; rester visiteur</button><button type="button" class="rampono-reset-btn" data-exit-act-allow-leave>Libérer l’onglet pour quitter</button>'
+          );
+          return;
+        }
+
+        if (reason === 'leave') {
+          allowSilentExit = true;
+          showReply(
+            escapeHtml(
+              guard.leaveConfirmedNote ||
+                '<@hanneton_07> Reçu. L’écluse est libre : tu peux fermer l’onglet tranquillement sans nouvelle alerte.'
+            ),
+            '<button type="button" class="rampono-reset-btn" data-exit-act-allow-leave>Fermer ce message</button>'
+          );
+        }
+      });
+    });
+
+    const form = dialog.querySelector('[data-exit-form]');
+    const input = dialog.querySelector('[data-exit-input]');
+    form?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const val = String(input?.value || '').trim();
+      if (!val) return;
+      recordReason(val);
+      allowSilentExit = true;
+      input.value = '';
+      showReply(
+        `<strong>&lt;@sara_b&gt;</strong> Merci pour ta franchise (« ${escapeHtml(val)} ») — c’est noté dans le baluchon local. L’écluse est désormais ouverte si tu souhaites fermer l’onglet.`,
+        '<button type="button" class="rampono-reset-btn" data-exit-act-allow-leave>Fermer ce message</button>'
+      );
+    });
+
+    if (typeof dialog.showModal === 'function') {
+      dialog.showModal();
+    } else {
+      dialog.setAttribute('open', '');
+    }
+  };
+
+  // 1) Détection "exit-intent" desktop : souris sortant par le bord supérieur vers les onglets/croix
+  if (guard.enableExitIntent !== false) {
+    document.addEventListener('mouseout', (e) => {
+      if (!isEligible()) return;
+      const minActive = Math.max(500, Number(guard.minActiveBeforeExitIntentMs) || 2500);
+      if (Date.now() - armedAt < minActive) return;
+      const leavingTop = !e.relatedTarget && !e.toElement && e.clientY <= 4;
+      if (leavingTop) {
+        openExitDialog('exit_intent');
+      }
+    });
+  }
+
+  // 2) Filet beforeunload : confirmation native + ouverture de notre question si l'utilisateur clique Annuler
+  if (guard.enableBeforeUnload !== false) {
+    window.addEventListener('beforeunload', (e) => {
+      if (!isEligible()) return;
+      e.preventDefault();
+      e.returnValue = '';
+
+      window.clearTimeout(cancelDetectTimer);
+      cancelDetectTimer = window.setTimeout(() => {
+        if (!document.hidden && isEligible()) {
+          openExitDialog('beforeunload_cancel');
+        }
+      }, 200);
+    });
+
+    window.addEventListener('pagehide', () => {
+      window.clearTimeout(cancelDetectTimer);
+    });
+  }
+
+  window.addEventListener('noo:tunnel-opened', () => {
+    armedAt = Date.now();
+  });
+
+  window.addEventListener('noo:epilogue-opened', () => {
+    allowSilentExit = true;
+  });
+
+  window.addEventListener('noo:tunnel-closed', () => {
+    allowSilentExit = true;
+  });
+}
+
 function readLastCookieChoice() {
   if (typeof window === 'undefined') return 'all';
   try {
@@ -1032,6 +1377,7 @@ export async function initKernelEngine() {
 
   tunnelIsOpen = readTunnelState(config.storageKey);
   setupTabRecall(config);
+  setupExitGuard(config);
 
   // Réinjecter proprement les fissures de page lors de chaque transition PJAX
   window.addEventListener('noo:navigate', () => {

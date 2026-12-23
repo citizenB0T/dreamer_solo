@@ -461,6 +461,7 @@ export function openEpilogueCurtain(endingKey, config, { evidenceSet, auditedPay
   `;
 
   document.body.appendChild(dialog);
+  window.dispatchEvent(new CustomEvent('noo:epilogue-opened', { detail: { endingKey } }));
 
   const close = () => {
     if (dialog.open) dialog.close();

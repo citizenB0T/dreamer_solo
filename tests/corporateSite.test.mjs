@@ -8,6 +8,7 @@ import { AMBIENT_CONFIG } from '../js/ambientAudio.js';
 import { CHAT_QUICK_REPLIES, findChatReply } from '../js/chatWidget.js';
 import {
   DEFAULT_TELEMETRY_CONFIG,
+  buildExitGuidance,
   getActiveIntrusions,
   getCookieBannerCopy,
   getEffectiveDelay,
@@ -287,6 +288,18 @@ test('Configuration discrète config/telemetry.json & moteur tunnel ramponô (B-
   assert.equal(isIndexPathname('/dreamer_solo/'), true);
   assert.equal(isIndexPathname('/dreamer_solo/index.html'), true);
   assert.equal(isIndexPathname('/dreamer_solo/patrimoine.html'), false);
+
+  // Exit-Guard diégétique (exit-intent + beforeunload + guidage contextuel)
+  assert.equal(merged.exitGuard.enabled, true);
+  assert.equal(merged.exitGuard.enableExitIntent, true);
+  assert.equal(merged.exitGuard.enableBeforeUnload, true);
+  assert.equal(buildExitGuidance({ tunnelOpen: false, evidenceSet: new Set() }).actionType, 'open_tunnel');
+  assert.match(buildExitGuidance({ tunnelOpen: true, evidenceSet: new Set() }).href, /gouvernance\.html/);
+  assert.match(buildExitGuidance({ tunnelOpen: true, evidenceSet: new Set(['dad_bio']) }).href, /presse\.html/);
+  assert.equal(
+    buildExitGuidance({ tunnelOpen: true, evidenceSet: new Set(['dad_bio', 'press_archives']) }).actionType,
+    'open_climax'
+  );
 });
 
 test('Climax B-10 : upload local bout-a-tot.bin sur patrimoine.html & 3 épilogues + /menterie/', () => {

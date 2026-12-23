@@ -2015,6 +2015,127 @@ dialog.search-dialog::backdrop {
   animation: chat-pop-in 0.2s ease;
 }
 
+/* ---------- Exit-Guard diégétique ("T'ès djà èvôye ?") ---------- */
+.rampono-exit-dialog {
+  width: min(560px, calc(100vw - 2rem));
+  max-height: calc(100vh - 2.5rem);
+  padding: 0;
+  border: 1px solid #303950;
+  border-radius: 12px;
+  background: #10131c;
+  color: #e2e8f0;
+  box-shadow: 0 28px 80px rgba(6, 9, 18, 0.65);
+  overflow: hidden;
+}
+
+.rampono-exit-dialog::backdrop {
+  background: rgba(10, 13, 22, 0.68);
+  backdrop-filter: blur(5px);
+}
+
+.rampono-exit-body {
+  padding: 1.1rem 1.25rem 1.3rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  overflow-y: auto;
+  max-height: calc(100vh - 7.5rem);
+}
+
+.rampono-exit-options {
+  display: flex;
+  flex-direction: column;
+  gap: 0.48rem;
+}
+
+.rampono-exit-opt {
+  width: 100%;
+  text-align: left;
+  padding: 0.65rem 0.85rem;
+  border-radius: 7px;
+  border: 1px solid #2d364c;
+  background: #161c2a;
+  color: #e2e8f0;
+  font-size: 0.84rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.rampono-exit-opt:hover {
+  border-color: #6ee7b7;
+  background: #1c2436;
+  color: #ffffff;
+}
+
+.rampono-exit-opt.is-leave {
+  border-color: #363d4f;
+  color: #cbd5e1;
+}
+
+.rampono-exit-opt.is-leave:hover {
+  border-color: #94a3b8;
+  background: #1a1f2c;
+}
+
+.rampono-exit-opt-tag {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: #86efac;
+  flex-shrink: 0;
+}
+
+.rampono-exit-opt.is-leave .rampono-exit-opt-tag {
+  color: #94a3b8;
+}
+
+.rampono-exit-form {
+  display: flex;
+  gap: 0.45rem;
+}
+
+.rampono-exit-input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.5rem 0.75rem;
+  border-radius: 6px;
+  border: 1px solid #303950;
+  background: #0b0e15;
+  color: #e2e8f0;
+  font-size: 0.83rem;
+}
+
+.rampono-exit-input:focus {
+  outline: none;
+  border-color: #6ee7b7;
+}
+
+.rampono-exit-reply {
+  padding: 0.78rem 0.9rem;
+  border-radius: 7px;
+  background: #141b2a;
+  border-left: 3px solid #4ade80;
+  font-size: 0.84rem;
+  line-height: 1.55;
+  color: #dbeafe;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  animation: chat-pop-in 0.2s ease;
+}
+
+.rampono-exit-reply[hidden] {
+  display: none;
+}
+
+.rampono-exit-reply-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
 /* ---------- Piste #1 : Paquets ramponô, crahias Ctrl+K & fissures Gouvernance / Presse ---------- */
 .rampono-status-card {
   width: min(390px, calc(100vw - 2.5rem));
